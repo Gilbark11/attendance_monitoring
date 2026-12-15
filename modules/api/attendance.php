@@ -59,14 +59,10 @@ try {
             throw new Exception('You have already timed in today');
         }
         
-        // Check time window
+        // Check time window for status tracking (not blocking)
         $timeInStart = getSetting('time_in_start', '07:00:00');
         $timeInEnd = getSetting('time_in_end', '09:00:00');
         $currentTime = date('H:i:s');
-        
-        if ($currentTime < $timeInStart) {
-            throw new Exception("Time in not allowed before $timeInStart");
-        }
         
         $isLate = $currentTime > $timeInEnd;
         
@@ -110,14 +106,10 @@ try {
             throw new Exception('You have already timed out today');
         }
         
-        // Check time window
+        // Check time window for status tracking (not blocking)
         $timeOutStart = getSetting('time_out_start', '16:00:00');
         $timeOutEnd = getSetting('time_out_end', '18:00:00');
         $currentTime = date('H:i:s');
-        
-        if ($currentTime < $timeOutStart) {
-            throw new Exception("Time out not allowed before $timeOutStart");
-        }
         
         $isEarly = $currentTime < $timeOutStart;
         
