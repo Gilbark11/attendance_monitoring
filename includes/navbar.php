@@ -48,12 +48,6 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link <?php echo $currentPage === 'geofence.php' ? 'active' : ''; ?>" 
-                           href="<?php echo BASE_URL; ?>modules/admin/geofence.php">
-                            <i class="bi bi-geo-alt me-1"></i>Geofence
-                        </a>
-                    </li>
-                    <li class="nav-item">
                         <a class="nav-link <?php echo $currentPage === 'reports.php' ? 'active' : ''; ?>" 
                            href="<?php echo BASE_URL; ?>modules/admin/reports.php">
                             <i class="bi bi-graph-up me-1"></i>Reports

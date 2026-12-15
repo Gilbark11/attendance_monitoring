@@ -24,9 +24,6 @@ $stmt = $db->prepare("SELECT * FROM qr_codes WHERE is_active = 1 AND (expires_at
 $stmt->execute();
 $activeQRCodes = $stmt->fetchAll();
 
-// Get geofence for display
-$geofence = getActiveGeofence();
-
 $csrfToken = generateCSRFToken();
 ?>
 <!DOCTYPE html>
@@ -182,7 +179,6 @@ $csrfToken = generateCSRFToken();
                                 </div>
                                 <div class="mt-3 text-muted small">
                                     <div id="scannerStatus">Click "Start Scanner" to begin</div>
-                                    <div id="locationStatus" class="mt-1"></div>
                                 </div>
                             </div>
                             
@@ -215,36 +211,6 @@ $csrfToken = generateCSRFToken();
                             </div>
                         </div>
                     </div>
-                    
-                    <!-- Geofence Info -->
-                    <?php if ($geofence): ?>
-                        <div class="card mt-4">
-                            <div class="card-header">
-                                <h5 class="mb-0"><i class="bi bi-geo-alt me-2"></i>Authorized Location</h5>
-                            </div>
-                            <div class="card-body">
-                                <div class="row g-3 text-center">
-                                    <div class="col-4">
-                                        <div class="fw-bold"><?php echo $geofence['radius_meters']; ?>m</div>
-                                        <div class="text-muted small">Radius</div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div class="fw-bold"><?php echo $geofence['latitude']; ?></div>
-                                        <div class="text-muted small">Latitude</div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div class="fw-bold"><?php echo $geofence['longitude']; ?></div>
-                                        <div class="text-muted small">Longitude</div>
-                                    </div>
-                                </div>
-                                <div class="text-center mt-3">
-                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="getCurrentLocation()">
-                                        <i class="bi bi-geo-alt me-1"></i>Check My Location
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    <?php endif; ?>
                 </div>
                 
                 <!-- Available QR Codes -->
@@ -311,8 +277,6 @@ $csrfToken = generateCSRFToken();
         // Accordion QR codes
         document.querySelectorAll('[id^="qrDisplay"]').forEach(el => {
             const qrId = el.id.replace('qrDisplay', '');
-            const btn = document.querySelector(`.copy-qr-btn[data-code*="${document.querySelector(`#qrCollapse${qrId} code`).textContent.substring(0,16)}"]`);
-            // Find the code from accordion
             const codeText = el.closest('.accordion-item').querySelector('code').textContent;
             new QRCode(el, {
                 text: codeText,
@@ -453,7 +417,7 @@ $csrfToken = generateCSRFToken();
         document.getElementById('scanResult').className = 'scan-result text-success';
         
         // Determine type from QR code or ask user
-        // For now, we'll check if time_in exists today
+        // Check if time_in exists today
         fetch('<?php echo BASE_URL; ?>modules/api/check_attendance_status.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -479,31 +443,15 @@ $csrfToken = generateCSRFToken();
         status.textContent = 'Processing...';
         status.className = 'text-warning';
         
-        // Get location first
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                position => {
-                    sendAttendanceRequest(qrCode, type, position.coords.latitude, position.coords.longitude, position.coords.accuracy);
-                },
-                error => {
-                    status.textContent = 'Location required: ' + error.message;
-                    status.className = 'text-danger';
-                    APP.toast('Location access is required for attendance', 'danger');
-                },
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-            );
-        } else {
-            status.textContent = 'Geolocation not supported';
-            status.className = 'text-danger';
-            APP.toast('Geolocation not supported', 'danger');
-        }
+        // Send attendance request without GPS
+        sendAttendanceRequest(qrCode, type);
     }
     
-    function sendAttendanceRequest(qrCode, type, latitude, longitude, accuracy) {
+    function sendAttendanceRequest(qrCode, type) {
         fetch('<?php echo BASE_URL; ?>modules/api/attendance.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ qr_code: qrCode, type: type, latitude: latitude, longitude: longitude, accuracy: accuracy })
+            body: JSON.stringify({ qr_code: qrCode, type: type })
         })
         .then(r => r.json())
         .then(data => {
@@ -545,27 +493,30 @@ $csrfToken = generateCSRFToken();
         submitBtn.disabled = true;
         submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Processing...';
         
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                position => {
-                    sendAttendanceRequest(qrCode, type, position.coords.latitude, position.coords.longitude, position.coords.accuracy)
-                        .finally(() => {
-                            submitBtn.disabled = false;
-                            submitBtn.innerHTML = '<i class="bi bi-send me-1"></i>Submit Attendance';
-                        });
-                },
-                error => {
-                    APP.toast('Location required: ' + error.message, 'danger');
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i class="bi bi-send me-1"></i>Submit Attendance';
-                },
-                { enableHighAccuracy: true, timeout: 10000 }
-            );
-        } else {
-            APP.toast('Geolocation not supported', 'danger');
+        // Send attendance request without GPS
+        fetch('<?php echo BASE_URL; ?>modules/api/attendance.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ qr_code: qrCode, type: type })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                APP.toast(data.message, 'success');
+                document.getElementById('manualQrCode').value = '';
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                APP.toast(data.message, 'danger');
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            APP.toast('Server error', 'danger');
+        })
+        .finally(() => {
             submitBtn.disabled = false;
             submitBtn.innerHTML = '<i class="bi bi-send me-1"></i>Submit Attendance';
-        }
+        });
     });
     
     async function pasteFromClipboard() {
@@ -575,47 +526,6 @@ $csrfToken = generateCSRFToken();
             APP.toast('Pasted from clipboard', 'success');
         } catch (err) {
             APP.toast('Clipboard access denied', 'warning');
-        }
-    }
-    
-    function getCurrentLocation() {
-        const status = document.getElementById('locationStatus') || document.getElementById('scannerStatus');
-        status.textContent = 'Getting location...';
-        status.className = 'text-warning';
-        
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                position => {
-                    const lat = position.coords.latitude;
-                    const lon = position.coords.longitude;
-                    
-                    fetch('<?php echo BASE_URL; ?>modules/api/geofence.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ latitude: lat, longitude: lon })
-                    })
-                    .then(r => r.json())
-                    .then(data => {
-                        if (data.allowed) {
-                            status.textContent = '✓ Within authorized area (' + data.distance + 'm from center)';
-                            status.className = 'text-success';
-                            APP.toast('Location verified! You are within the authorized area.', 'success');
-                        } else {
-                            status.textContent = '✗ Outside authorized area (' + data.distance + 'm from center, max: ' + data.radius + 'm)';
-                            status.className = 'text-danger';
-                            APP.toast(data.message, 'danger');
-                        }
-                    });
-                },
-                error => {
-                    status.textContent = 'Location error: ' + error.message;
-                    status.className = 'text-danger';
-                },
-                { enableHighAccuracy: true, timeout: 10000 }
-            );
-        } else {
-            status.textContent = 'Geolocation not supported';
-            status.className = 'text-danger';
         }
     }
     

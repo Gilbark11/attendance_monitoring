@@ -22,9 +22,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $input = json_decode(file_get_contents('php://input'), true);
 $qrCode = $input['qr_code'] ?? '';
 $type = $input['type'] ?? ''; // 'time_in' or 'time_out'
-$latitude = $input['latitude'] ?? null;
-$longitude = $input['longitude'] ?? null;
-$accuracy = $input['accuracy'] ?? null;
 
 if (empty($qrCode) || empty($type)) {
     echo json_encode(['success' => false, 'message' => 'QR code and type are required']);
@@ -33,11 +30,6 @@ if (empty($qrCode) || empty($type)) {
 
 if (!in_array($type, ['time_in', 'time_out'])) {
     echo json_encode(['success' => false, 'message' => 'Invalid attendance type']);
-    exit;
-}
-
-if ($latitude === null || $longitude === null) {
-    echo json_encode(['success' => false, 'message' => 'Location is required for attendance']);
     exit;
 }
 
@@ -55,12 +47,6 @@ try {
         throw new Exception($qrValidation['message']);
     }
     $qr = $qrValidation['qr'];
-    
-    // Check geofence
-    $locationCheck = isWithinGeofence($latitude, $longitude);
-    if (!$locationCheck['allowed']) {
-        throw new Exception($locationCheck['message']);
-    }
     
     // Get or create attendance record for today
     $stmt = $db->prepare("SELECT * FROM attendance WHERE student_id = ? AND date = ?");
@@ -88,20 +74,19 @@ try {
             // Update existing record
             $stmt = $db->prepare("
                 UPDATE attendance 
-                SET time_in = ?, time_in_qr_id = ?, time_in_latitude = ?, time_in_longitude = ?, 
-                    status = ?, updated_at = NOW()
+                SET time_in = ?, time_in_qr_id = ?, status = ?, updated_at = NOW()
                 WHERE id = ?
             ");
             $status = $isLate ? 'late' : 'incomplete';
-            $stmt->execute([$now, $qr['id'], $latitude, $longitude, $status, $attendance['id']]);
+            $stmt->execute([$now, $qr['id'], $status, $attendance['id']]);
         } else {
             // Create new record
             $stmt = $db->prepare("
-                INSERT INTO attendance (student_id, date, time_in, time_in_qr_id, time_in_latitude, time_in_longitude, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO attendance (student_id, date, time_in, time_in_qr_id, status)
+                VALUES (?, ?, ?, ?, ?)
             ");
             $status = $isLate ? 'late' : 'incomplete';
-            $stmt->execute([$studentId, $today, $now, $qr['id'], $latitude, $longitude, $status]);
+            $stmt->execute([$studentId, $today, $now, $qr['id'], $status]);
         }
         
         logActivity('time_in', "Timed in at $now (Late: " . ($isLate ? 'Yes' : 'No') . ")", $studentId);
@@ -149,11 +134,10 @@ try {
         
         $stmt = $db->prepare("
             UPDATE attendance 
-            SET time_out = ?, time_out_qr_id = ?, time_out_latitude = ?, time_out_longitude = ?, 
-                rendered_hours = ?, status = ?, updated_at = NOW()
+            SET time_out = ?, time_out_qr_id = ?, rendered_hours = ?, status = ?, updated_at = NOW()
             WHERE id = ?
         ");
-        $stmt->execute([$now, $qr['id'], $latitude, $longitude, $renderedHours, $status, $attendance['id']]);
+        $stmt->execute([$now, $qr['id'], $renderedHours, $status, $attendance['id']]);
         
         logActivity('time_out', "Timed out at $now (Hours: $renderedHours, Early: " . ($isEarly ? 'Yes' : 'No') . ")", $studentId);
         

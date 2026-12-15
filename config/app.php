@@ -41,9 +41,6 @@ define('MAX_PAGE_SIZE', 100);
 define('QR_CODE_LENGTH', 32);
 define('QR_CODE_EXPIRY_HOURS', 24);
 
-// Geofence defaults
-define('DEFAULT_GEOFENCE_RADIUS', 100); // meters
-
 // Include database config
 require_once __DIR__ . '/database.php';
 
@@ -171,64 +168,6 @@ function setSetting($key, $value, $description = null, $userId = null) {
         ON DUPLICATE KEY UPDATE setting_value = ?, description = COALESCE(?, description), updated_by = ?
     ");
     return $stmt->execute([$key, $value, $description, $userId, $value, $description, $userId]);
-}
-
-/**
- * Get active geofence
- */
-function getActiveGeofence() {
-    $db = getDB();
-    $stmt = $db->prepare("SELECT * FROM geofence_settings WHERE is_active = 1 ORDER BY created_at DESC LIMIT 1");
-    $stmt->execute();
-    return $stmt->fetch();
-}
-
-/**
- * Calculate distance between two coordinates (Haversine formula)
- */
-function calculateDistance($lat1, $lon1, $lat2, $lon2) {
-    $earthRadius = 6371000; // meters
-    
-    $lat1 = deg2rad($lat1);
-    $lon1 = deg2rad($lon1);
-    $lat2 = deg2rad($lat2);
-    $lon2 = deg2rad($lon2);
-    
-    $dLat = $lat2 - $lat1;
-    $dLon = $lon2 - $lon1;
-    
-    $a = sin($dLat/2) * sin($dLat/2) +
-         cos($lat1) * cos($lat2) *
-         sin($dLon/2) * sin($dLon/2);
-    $c = 2 * atan2(sqrt($a), sqrt(1-$a));
-    
-    return $earthRadius * $c;
-}
-
-/**
- * Check if location is within geofence
- */
-function isWithinGeofence($latitude, $longitude) {
-    $geofence = getActiveGeofence();
-    if (!$geofence) {
-        return ['allowed' => false, 'message' => 'No active geofence configured'];
-    }
-    
-    $distance = calculateDistance(
-        $geofence['latitude'],
-        $geofence['longitude'],
-        $latitude,
-        $longitude
-    );
-    
-    $allowed = $distance <= $geofence['radius_meters'];
-    
-    return [
-        'allowed' => $allowed,
-        'distance' => round($distance, 2),
-        'radius' => $geofence['radius_meters'],
-        'message' => $allowed ? 'Location verified' : "You are " . round($distance) . " meters away from the authorized location (max: {$geofence['radius_meters']}m)"
-    ];
 }
 
 /**
