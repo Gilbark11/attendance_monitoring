@@ -43,9 +43,9 @@ switch ($reportType) {
             SELECT 
                 u.id, u.student_id, u.first_name, u.last_name, u.required_hours,
                 COUNT(a.id) as total_days,
-                SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END) as present_days,
-                SUM(CASE WHEN a.status = 'incomplete' THEN 1 ELSE 0 END) as incomplete_days,
-                SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END) as absent_days,
+                SUM(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NOT NULL THEN 1 ELSE 0 END) as completed_days,
+                SUM(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NULL THEN 1 ELSE 0 END) as incomplete_days,
+                SUM(CASE WHEN a.time_in IS NULL AND a.time_out IS NULL THEN 1 ELSE 0 END) as absent_days,
                 SUM(CASE WHEN a.status = 'late' THEN 1 ELSE 0 END) as late_days,
                 SUM(CASE WHEN a.status = 'early_leave' THEN 1 ELSE 0 END) as early_leave_days,
                 COALESCE(SUM(a.rendered_hours), 0) as total_hours
@@ -70,9 +70,9 @@ switch ($reportType) {
             SELECT 
                 a.date,
                 COUNT(*) as total_records,
-                SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END) as present,
-                SUM(CASE WHEN a.status = 'incomplete' THEN 1 ELSE 0 END) as incomplete,
-                SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END) as absent,
+                SUM(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NOT NULL THEN 1 ELSE 0 END) as completed,
+                SUM(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NULL THEN 1 ELSE 0 END) as incomplete,
+                SUM(CASE WHEN a.time_in IS NULL AND a.time_out IS NULL THEN 1 ELSE 0 END) as absent,
                 SUM(CASE WHEN a.status = 'late' THEN 1 ELSE 0 END) as late,
                 SUM(CASE WHEN a.status = 'early_leave' THEN 1 ELSE 0 END) as early_leave,
                 COALESCE(SUM(a.rendered_hours), 0) as total_hours
@@ -113,10 +113,10 @@ switch ($reportType) {
             SELECT 
                 u.id, u.student_id, u.first_name, u.last_name, u.required_hours,
                 COALESCE(SUM(a.rendered_hours), 0) as total_hours,
-                COUNT(CASE WHEN a.status = 'present' THEN 1 END) as completed_sessions,
-                COUNT(CASE WHEN a.status = 'incomplete' THEN 1 END) as incomplete_sessions
+                COUNT(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NOT NULL THEN 1 END) as completed_sessions,
+                COUNT(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NULL THEN 1 END) as incomplete_sessions
             FROM users u
-            LEFT JOIN attendance a ON a.student_id = u.id AND a.date BETWEEN ? AND ? AND a.status IN ('present', 'incomplete')
+            LEFT JOIN attendance a ON a.student_id = u.id AND a.date BETWEEN ? AND ?
             WHERE u.role = 'student' AND u.status = 'active'
             " . ($studentId > 0 ? "AND u.id = ?" : "") . "
             GROUP BY u.id
@@ -146,7 +146,7 @@ if ($export) {
                 $row['first_name'] . ' ' . $row['last_name'],
                 $row['required_hours'],
                 $row['total_days'],
-                $row['present_days'],
+                $row['completed_days'],
                 $row['incomplete_days'],
                 $row['absent_days'],
                 $row['late_days'],
@@ -155,13 +155,13 @@ if ($export) {
                 $progress . '%'
             ]);
         }
-    } elseif ($reportType === 'daily') {
-        fputcsv($output, ['Date', 'Total Records', 'Present', 'Incomplete', 'Absent', 'Late', 'Early Leave', 'Total Hours']);
+        } elseif ($reportType === 'daily') {
+        fputcsv($output, ['Date', 'Total Records', 'Completed', 'Incomplete', 'Absent', 'Late', 'Early Leave', 'Total Hours']);
         foreach ($reportData as $row) {
             fputcsv($output, [
                 $row['date'],
                 $row['total_records'],
-                $row['present'],
+                $row['completed'],
                 $row['incomplete'],
                 $row['absent'],
                 $row['late'],
@@ -315,7 +315,7 @@ $csrfToken = generateCSRFToken();
                                                     </td>
                                                     <td><?php echo number_format($row['required_hours'], 1); ?></td>
                                                     <td><?php echo $row['total_days']; ?></td>
-                                                    <td><span class="badge bg-success"><?php echo $row['present_days']; ?></span></td>
+                                                    <td><span class="badge bg-success"><?php echo $row['completed_days']; ?></span></td>
                                                     <td><span class="badge bg-warning"><?php echo $row['incomplete_days']; ?></span></td>
                                                     <td><span class="badge bg-danger"><?php echo $row['absent_days']; ?></span></td>
                                                     <td><span class="badge bg-info"><?php echo $row['late_days']; ?></span></td>

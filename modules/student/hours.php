@@ -25,9 +25,9 @@ $stmt = $db->prepare("
         DATE_FORMAT(date, '%Y-%m') as month,
         DATE_FORMAT(date, '%M %Y') as month_name,
         COUNT(*) as days,
-        SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present,
-        SUM(CASE WHEN status = 'incomplete' THEN 1 ELSE 0 END) as incomplete,
-        SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent,
+        SUM(CASE WHEN time_in IS NOT NULL AND time_out IS NOT NULL THEN 1 ELSE 0 END) as completed,
+        SUM(CASE WHEN time_in IS NOT NULL AND time_out IS NULL THEN 1 ELSE 0 END) as incomplete,
+        SUM(CASE WHEN time_in IS NULL AND time_out IS NULL THEN 1 ELSE 0 END) as absent,
         COALESCE(SUM(rendered_hours), 0) as hours
     FROM attendance 
     WHERE student_id = ?
@@ -143,7 +143,7 @@ $csrfToken = generateCSRFToken();
                                                 <th>Month</th>
                                                 <th>Days</th>
                                                 <th>Hours</th>
-                                                <th>Present</th>
+                                                <th>Completed</th>
                                                 <th>Incomplete</th>
                                             </tr>
                                         </thead>
@@ -153,7 +153,7 @@ $csrfToken = generateCSRFToken();
                                                     <td><?php echo $month['month_name']; ?></td>
                                                     <td><?php echo $month['days']; ?></td>
                                                     <td><?php echo number_format($month['hours'], 1); ?> hrs</td>
-                                                    <td><span class="badge bg-success"><?php echo $month['present']; ?></span></td>
+                                                    <td><span class="badge bg-success"><?php echo $month['completed']; ?></span></td>
                                                     <td><span class="badge bg-warning"><?php echo $month['incomplete']; ?></span></td>
                                                 </tr>
                                             <?php endforeach; ?>

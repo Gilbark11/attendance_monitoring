@@ -251,8 +251,8 @@ function hasTimedOutToday($studentId) {
 function getStudentStats($studentId) {
     $db = getDB();
     
-    // Total rendered hours
-    $stmt = $db->prepare("SELECT COALESCE(SUM(rendered_hours), 0) as total_hours FROM attendance WHERE student_id = ? AND status IN ('present', 'incomplete')");
+    // Total rendered hours - include all records that have time_in and time_out
+    $stmt = $db->prepare("SELECT COALESCE(SUM(rendered_hours), 0) as total_hours FROM attendance WHERE student_id = ? AND time_in IS NOT NULL AND time_out IS NOT NULL");
     $stmt->execute([$studentId]);
     $totalHours = $stmt->fetch()['total_hours'];
     
@@ -261,13 +261,13 @@ function getStudentStats($studentId) {
     $stmt->execute([$studentId]);
     $requiredHours = $stmt->fetch()['required_hours'];
     
-    // Completed sessions
-    $stmt = $db->prepare("SELECT COUNT(*) as completed FROM attendance WHERE student_id = ? AND status = 'present'");
+    // Completed sessions (fully completed with both time_in and time_out)
+    $stmt = $db->prepare("SELECT COUNT(*) as completed FROM attendance WHERE student_id = ? AND time_in IS NOT NULL AND time_out IS NOT NULL");
     $stmt->execute([$studentId]);
     $completed = $stmt->fetch()['completed'];
     
-    // Incomplete sessions
-    $stmt = $db->prepare("SELECT COUNT(*) as incomplete FROM attendance WHERE student_id = ? AND status = 'incomplete'");
+    // Incomplete sessions (timed in but not timed out)
+    $stmt = $db->prepare("SELECT COUNT(*) as incomplete FROM attendance WHERE student_id = ? AND time_in IS NOT NULL AND time_out IS NULL");
     $stmt->execute([$studentId]);
     $incomplete = $stmt->fetch()['incomplete'];
     
