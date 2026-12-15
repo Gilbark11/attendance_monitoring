@@ -224,8 +224,6 @@ $csrfToken = generateCSRFToken();
                                     <th>Time Out</th>
                                     <th>Hours</th>
                                     <th>Status</th>
-                                    <th>Location (In)</th>
-                                    <th>Location (Out)</th>
                                     <th>Recorded</th>
                                 </tr>
                             </thead>
@@ -271,33 +269,13 @@ $csrfToken = generateCSRFToken();
                                                 </span>
                                             </td>
                                             <td>
-                                                <?php if ($record['time_in_latitude'] && $record['time_in_longitude']): ?>
-                                                    <small>
-                                                        <?php echo $record['time_in_latitude']; ?>, 
-                                                        <?php echo $record['time_in_longitude']; ?>
-                                                    </small>
-                                                <?php else: ?>
-                                                    <span class="text-muted">—</span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td>
-                                                <?php if ($record['time_out_latitude'] && $record['time_out_longitude']): ?>
-                                                    <small>
-                                                        <?php echo $record['time_out_latitude']; ?>, 
-                                                        <?php echo $record['time_out_longitude']; ?>
-                                                    </small>
-                                                <?php else: ?>
-                                                    <span class="text-muted">—</span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td>
                                                 <small><?php echo date('M d, Y h:i A', strtotime($record['created_at'])); ?></small>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php else: ?>
                                     <tr>
-                                        <td colspan="9" class="text-center py-5">
+                                        <td colspan="7" class="text-center py-5">
                                             <div class="empty-state">
                                                 <i class="bi bi-calendar-x"></i>
                                                 <h5>No attendance records found</h5>
