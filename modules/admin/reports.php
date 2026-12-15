@@ -138,7 +138,7 @@ if ($export) {
     $output = fopen('php://output', 'w');
     
     if ($reportType === 'summary') {
-        fputcsv($output, ['Student ID', 'Name', 'Required Hours', 'Total Days', 'Present', 'Incomplete', 'Absent', 'Late', 'Early Leave', 'Total Hours', 'Progress %']);
+        fputcsv($output, ['Student ID', 'Name', 'Required Hours', 'Total Days', 'Completed', 'Incomplete', 'Absent', 'Late', 'Early Leave', 'Total Hours', 'Progress %']);
         foreach ($reportData as $row) {
             $progress = $row['required_hours'] > 0 ? round(($row['total_hours'] / $row['required_hours']) * 100, 1) : 0;
             fputcsv($output, [
@@ -357,30 +357,30 @@ $csrfToken = generateCSRFToken();
                                 <div class="table-responsive">
                                     <table class="table table-hover mb-0">
                                         <thead>
-                                            <tr>
-                                                <th>Date</th>
-                                                <th>Total Records</th>
-                                                <th>Present</th>
-                                                <th>Incomplete</th>
-                                                <th>Absent</th>
-                                                <th>Late</th>
-                                                <th>Early Leave</th>
-                                                <th>Total Hours</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($reportData as $row): ?>
-                                                <tr>
-                                                    <td><?php echo date('M d, Y', strtotime($row['date'])); ?></td>
-                                                    <td><?php echo $row['total_records']; ?></td>
-                                                    <td><span class="badge bg-success"><?php echo $row['present']; ?></span></td>
-                                                    <td><span class="badge bg-warning"><?php echo $row['incomplete']; ?></span></td>
-                                                    <td><span class="badge bg-danger"><?php echo $row['absent']; ?></span></td>
-                                                    <td><span class="badge bg-info"><?php echo $row['late']; ?></span></td>
-                                                    <td><span class="badge bg-secondary"><?php echo $row['early_leave']; ?></span></td>
-                                                    <td><?php echo number_format($row['total_hours'], 1); ?></td>
-                                                </tr>
-                                            <?php endforeach; ?>
+                                             <tr>
+                                                 <th>Date</th>
+                                                 <th>Total Records</th>
+                                                 <th>Completed</th>
+                                                 <th>Incomplete</th>
+                                                 <th>Absent</th>
+                                                 <th>Late</th>
+                                                 <th>Early Leave</th>
+                                                 <th>Total Hours</th>
+                                             </tr>
+                                         </thead>
+                                         <tbody>
+                                             <?php foreach ($reportData as $row): ?>
+                                                 <tr>
+                                                     <td><?php echo date('M d, Y', strtotime($row['date'])); ?></td>
+                                                     <td><?php echo $row['total_records']; ?></td>
+                                                     <td><span class="badge bg-success"><?php echo $row['completed']; ?></span></td>
+                                                     <td><span class="badge bg-warning"><?php echo $row['incomplete']; ?></span></td>
+                                                     <td><span class="badge bg-danger"><?php echo $row['absent']; ?></span></td>
+                                                     <td><span class="badge bg-info"><?php echo $row['late']; ?></span></td>
+                                                     <td><span class="badge bg-secondary"><?php echo $row['early_leave']; ?></span></td>
+                                                     <td><?php echo number_format($row['total_hours'], 1); ?></td>
+                                                 </tr>
+                                             <?php endforeach; ?>
                                         </tbody>
                                     </table>
                                 </div>
