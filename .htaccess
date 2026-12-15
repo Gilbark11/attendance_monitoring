@@ -1,0 +1,85 @@
+# OJT Attendance Monitoring System - Security Configuration
+
+# Prevent directory listing
+Options -Indexes
+
+# Hide sensitive files
+<FilesMatch "\.(sql|log|ini|conf|bak|backup)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Protect config files
+<FilesMatch "config\.php$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Protect includes
+<FilesMatch "includes/.*\.php$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Protect modules from direct access (except entry points)
+<FilesMatch "modules/(admin|student|auth|attendance|api)/.*\.php$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Allow entry points
+<Files "index.php">
+    Order allow,deny
+    Allow from all
+</Files>
+
+<Files "login.php">
+    Order allow,deny
+    Allow from all
+</Files>
+
+<Files "logout.php">
+    Order allow,deny
+    Allow from all
+</Files>
+
+<Files "change_password.php">
+    Order allow,deny
+    Allow from all
+</Files>
+
+<Files "unauthorized.php">
+    Order allow,deny
+    Allow from all
+</Files>
+
+# Allow assets
+<FilesMatch "assets/.*\.(css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot)$">
+    Order allow,deny
+    Allow from all
+</FilesMatch>
+
+# Security headers
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), camera=(), microphone=()"
+</IfModule>
+
+# PHP settings
+<IfModule mod_php.c>
+    php_value session.cookie_httponly 1
+    php_value session.cookie_secure 0
+    php_value session.use_strict_mode 1
+    php_value session.gc_maxlifetime 3600
+    php_value max_execution_time 60
+    php_value max_input_time 60
+    php_value memory_limit 128M
+    php_value post_max_size 8M
+    php_value upload_max_filesize 2M
+</IfModule>
+
+# Disable server signature
+ServerSignature Off

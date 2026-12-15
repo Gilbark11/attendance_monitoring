@@ -1,0 +1,37 @@
+# Logs
+logs/
+*.log
+
+# Configuration (local)
+config/database.php
+
+# Dependencies
+vendor/
+node_modules/
+
+# Environment
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Database
+*.sql
+*.sqlite
+*.db
+
+# Backup
+*.bak
+*.backup
+
+# Cache
+.cache/
