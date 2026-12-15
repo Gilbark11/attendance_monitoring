@@ -88,8 +88,7 @@ $stmt = $db->query("
         (SELECT COUNT(*) FROM users WHERE role = 'student') as total_students,
         (SELECT COUNT(*) FROM users WHERE role = 'student' AND status = 'active') as active_students,
         (SELECT COUNT(*) FROM attendance) as total_attendance,
-        (SELECT COUNT(*) FROM qr_codes) as total_qr_codes,
-        (SELECT COUNT(*) FROM geofence_settings) as total_geofences
+        (SELECT COUNT(*) FROM qr_codes) as total_qr_codes
 ");
 $systemStats = $stmt->fetch();
 
@@ -157,10 +156,6 @@ $csrfToken = generateCSRFToken();
                                     <div class="stat-value text-warning"><?php echo $systemStats['total_qr_codes']; ?></div>
                                     <div class="stat-label">QR Codes</div>
                                 </div>
-                                <div class="col-6">
-                                    <div class="stat-value text-secondary"><?php echo $systemStats['total_geofences']; ?></div>
-                                    <div class="stat-label">Geofences</div>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -172,13 +167,10 @@ $csrfToken = generateCSRFToken();
                         </div>
                         <div class="card-body">
                             <div class="d-grid gap-2">
-                                <a href="<?php echo BASE_URL; ?>admin/qr_codes.php?action=generate" class="btn btn-outline-primary">
+                                <a href="<?php echo BASE_URL; ?>modules/admin/qr_codes.php?action=generate" class="btn btn-outline-primary">
                                     <i class="bi bi-qr-code me-2"></i>Generate QR Codes
                                 </a>
-                                <a href="<?php echo BASE_URL; ?>admin/geofence.php" class="btn btn-outline-success">
-                                    <i class="bi bi-geo-alt me-2"></i>Configure Geofence
-                                </a>
-                                <a href="<?php echo BASE_URL; ?>admin/reports.php" class="btn btn-outline-info">
+                                <a href="<?php echo BASE_URL; ?>modules/admin/reports.php" class="btn btn-outline-info">
                                     <i class="bi bi-file-earmark-text me-2"></i>Generate Reports
                                 </a>
                             </div>

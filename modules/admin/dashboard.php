@@ -215,16 +215,13 @@ $pageTitle = 'Dashboard';
                         </div>
                         <div class="card-body">
                             <div class="d-grid gap-2">
-                                <a href="<?php echo BASE_URL; ?>admin/students.php?action=add" class="btn btn-primary">
+                                <a href="<?php echo BASE_URL; ?>modules/admin/students.php?action=add" class="btn btn-primary">
                                     <i class="bi bi-person-plus me-2"></i>Add New Student
                                 </a>
-                                <a href="<?php echo BASE_URL; ?>admin/qr_codes.php?action=generate" class="btn btn-outline-primary">
+                                <a href="<?php echo BASE_URL; ?>modules/admin/qr_codes.php?action=generate" class="btn btn-outline-primary">
                                     <i class="bi bi-qr-code me-2"></i>Generate QR Codes
                                 </a>
-                                <a href="<?php echo BASE_URL; ?>admin/geofence.php" class="btn btn-outline-success">
-                                    <i class="bi bi-geo-alt me-2"></i>Configure Geofence
-                                </a>
-                                <a href="<?php echo BASE_URL; ?>admin/reports.php" class="btn btn-outline-info">
+                                <a href="<?php echo BASE_URL; ?>modules/admin/reports.php" class="btn btn-outline-info">
                                     <i class="bi bi-file-earmark-text me-2"></i>Generate Reports
                                 </a>
                             </div>
