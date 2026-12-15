@@ -286,7 +286,7 @@ $csrfToken = generateCSRFToken();
                             <small class="text-muted"><?php echo date('M d, Y', strtotime($dateFrom)); ?> - <?php echo date('M d, Y', strtotime($dateTo)); ?></small>
                         </div>
                         <div class="card-body p-0">
-                            <?php if ($reportData): ?>
+                            <?php if ($reportData && $reportType === 'summary'): ?>
                                 <div class="table-responsive">
                                     <table class="table table-hover mb-0">
                                         <thead>
@@ -353,7 +353,7 @@ $csrfToken = generateCSRFToken();
                             <small class="text-muted"><?php echo date('M d, Y', strtotime($dateFrom)); ?> - <?php echo date('M d, Y', strtotime($dateTo)); ?></small>
                         </div>
                         <div class="card-body p-0">
-                            <?php if ($reportData): ?>
+                            <?php if ($reportData && $reportType === 'daily'): ?>
                                 <div class="table-responsive">
                                     <table class="table table-hover mb-0">
                                         <thead>
@@ -404,7 +404,7 @@ $csrfToken = generateCSRFToken();
                             <small class="text-muted"><?php echo date('M d, Y', strtotime($dateFrom)); ?> - <?php echo date('M d, Y', strtotime($dateTo)); ?></small>
                         </div>
                         <div class="card-body p-0">
-                            <?php if ($reportData): ?>
+                            <?php if ($reportData && $reportType === 'hours'): ?>
                                 <div class="table-responsive">
                                     <table class="table table-hover mb-0">
                                         <thead>
