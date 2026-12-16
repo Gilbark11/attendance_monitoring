@@ -32,6 +32,8 @@ if ($isAdmin) {
         ['label' => 'Leave Requests', 'url' => BASE_URL . 'modules/admin/leave_requests.php', 'icon' => 'bi-calendar-x', 'page' => 'leave_requests.php', 'badge' => $pendingLeaveCount],
         ['label' => 'QR Codes', 'url' => BASE_URL . 'modules/admin/qr_codes.php', 'icon' => 'bi-qr-code', 'page' => 'qr_codes.php'],
         ['label' => 'Reports', 'url' => BASE_URL . 'modules/admin/reports.php', 'icon' => 'bi-graph-up', 'page' => 'reports.php'],
+        ['label' => 'Holidays', 'url' => BASE_URL . 'modules/admin/holidays.php', 'icon' => 'bi-calendar-event', 'page' => 'holidays.php'],
+        ['label' => 'Announcements', 'url' => BASE_URL . 'modules/admin/announcements.php', 'icon' => 'bi-megaphone', 'page' => 'announcements.php'],
         ['label' => 'Activity Logs', 'url' => BASE_URL . 'modules/admin/activity_logs.php', 'icon' => 'bi-journal-text', 'page' => 'activity_logs.php'],
         ['label' => 'Settings', 'url' => BASE_URL . 'modules/admin/settings.php', 'icon' => 'bi-gear', 'page' => 'settings.php'],
     ];
@@ -72,6 +74,20 @@ $renderSidebarFooter = function () use ($currentUser, $isAdmin) {
                 <?php echo htmlspecialchars($currentUser['student_id'] ?? ''); ?>
                 &middot; <?php echo ucfirst($_SESSION['role'] ?? ($isAdmin ? 'admin' : 'student')); ?>
             </div>
+        </div>
+    </div>
+    <div class="notif-wrap">
+        <a href="#" class="sidebar-link sidebar-link-sm notif-bell" aria-haspopup="true" aria-expanded="false">
+            <i class="bi bi-bell"></i><span>Notifications</span>
+            <span class="badge bg-danger rounded-pill ms-auto notif-badge d-none">0</span>
+        </a>
+        <div class="notif-panel d-none">
+            <div class="notif-panel-header">
+                <span>Notifications</span>
+                <button type="button" class="notif-mark-all">Mark all read</button>
+            </div>
+            <div class="notif-list"><div class="notif-empty">Loading...</div></div>
+            <a class="notif-view-all" href="<?php echo BASE_URL; ?>notifications.php">View all notifications</a>
         </div>
     </div>
     <div class="theme-switch" role="group" aria-label="Theme">
@@ -135,3 +151,124 @@ $renderSidebarFooter = function () use ($currentUser, $isAdmin) {
         </div>
     </div>
 </div>
+
+<script>
+// Notification bell (sidebar + mobile offcanvas instances)
+(function () {
+    var apiUrl = '<?php echo BASE_URL; ?>modules/api/notifications.php';
+    var apiBase = '<?php echo BASE_URL; ?>';
+
+    function setBadge(n) {
+        document.querySelectorAll('.notif-badge').forEach(function (b) {
+            b.textContent = n;
+            b.classList.toggle('d-none', !(n > 0));
+        });
+    }
+    function refreshCount() {
+        fetch(apiUrl + '?action=unread_count', { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (d.success) setBadge(d.unread || 0); })
+            .catch(function () {});
+    }
+    function apiPost(payload) {
+        return fetch(apiUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        }).then(function (r) { return r.json(); });
+    }
+    function renderList(listEl, items) {
+        listEl.textContent = '';
+        if (!items.length) {
+            var empty = document.createElement('div');
+            empty.className = 'notif-empty';
+            empty.textContent = 'No notifications yet.';
+            listEl.appendChild(empty);
+            return;
+        }
+        items.forEach(function (n) {
+            var item = document.createElement('div');
+            item.className = 'notif-item' + (n.is_read ? '' : ' unread');
+            item.dataset.id = n.id;
+            item.dataset.link = n.link || '';
+            var title = document.createElement('div');
+            title.className = 'notif-item-title';
+            title.textContent = n.title;
+            var msg = document.createElement('div');
+            msg.className = 'notif-item-msg';
+            msg.textContent = n.message;
+            var time = document.createElement('div');
+            time.className = 'notif-item-time';
+            time.textContent = n.created_at;
+            item.appendChild(title);
+            item.appendChild(msg);
+            item.appendChild(time);
+            listEl.appendChild(item);
+        });
+    }
+    function closeAllPanels() {
+        document.querySelectorAll('.notif-panel').forEach(function (p) { p.classList.add('d-none'); });
+        document.querySelectorAll('.notif-bell').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    }
+
+    document.querySelectorAll('.notif-wrap').forEach(function (wrap) {
+        var bell = wrap.querySelector('.notif-bell');
+        var panel = wrap.querySelector('.notif-panel');
+        var list = wrap.querySelector('.notif-list');
+        var markAll = wrap.querySelector('.notif-mark-all');
+
+        bell.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            var opening = panel.classList.contains('d-none');
+            closeAllPanels();
+            if (opening) {
+                panel.classList.remove('d-none');
+                bell.setAttribute('aria-expanded', 'true');
+                fetch(apiUrl + '?action=list&limit=8', { credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) { if (d.success) renderList(list, d.notifications || []); })
+                    .catch(function () { list.textContent = ''; });
+            }
+        });
+
+        panel.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            var item = ev.target.closest('.notif-item');
+            if (item) {
+                var link = item.dataset.link || '';
+                var dest = link ? (link.indexOf('http') === 0 ? link : apiBase + link) : '';
+                apiPost({ action: 'mark_read', id: parseInt(item.dataset.id, 10) })
+                    .then(function () {
+                        refreshCount();
+                        if (dest) {
+                            window.location.href = dest;
+                        } else {
+                            item.classList.remove('unread');
+                        }
+                    })
+                    .catch(function () {});
+            }
+        });
+
+        markAll.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            apiPost({ action: 'mark_all' })
+                .then(function (d) {
+                    if (d.success) {
+                        list.querySelectorAll('.notif-item.unread').forEach(function (i) { i.classList.remove('unread'); });
+                        setBadge(0);
+                    }
+                })
+                .catch(function () {});
+        });
+    });
+
+    document.addEventListener('click', closeAllPanels);
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeAllPanels(); });
+
+    refreshCount();
+    setInterval(refreshCount, 60000);
+})();
+</script>

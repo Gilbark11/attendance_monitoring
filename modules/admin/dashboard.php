@@ -8,6 +8,66 @@ require_once __DIR__ . '/../../config/app.php';
 requireRole('admin');
 
 $stats = getAdminDashboardStats();
+
+// Chart data: last-30-days attendance trend
+$dbCharts = getDB();
+$trendStart = date('Y-m-d', strtotime('-29 days'));
+$trendStmt = $dbCharts->prepare("SELECT date, SUM(time_in IS NOT NULL) AS attended, SUM(status = 'absent') AS absent, SUM(status = 'excused') AS excused FROM attendance WHERE date >= ? GROUP BY date ORDER BY date");
+$trendStmt->execute([$trendStart]);
+$trendByDate = [];
+foreach ($trendStmt->fetchAll() as $trendRow) {
+    $trendByDate[$trendRow['date']] = $trendRow;
+}
+$trendLabels = [];
+$trendAttended = [];
+$trendAbsent = [];
+$trendExcused = [];
+for ($i = 29; $i >= 0; $i--) {
+    $dayKey = date('Y-m-d', strtotime("-$i days"));
+    $trendLabels[] = date('M j', strtotime($dayKey));
+    $row = $trendByDate[$dayKey] ?? null;
+    $trendAttended[] = (int)($row['attended'] ?? 0);
+    $trendAbsent[] = (int)($row['absent'] ?? 0);
+    $trendExcused[] = (int)($row['excused'] ?? 0);
+}
+
+// Chart data: all-time status breakdown
+$statusCounts = [];
+foreach ($dbCharts->query("SELECT status, COUNT(*) AS c FROM attendance GROUP BY status")->fetchAll() as $statusRow) {
+    $statusCounts[$statusRow['status']] = (int)$statusRow['c'];
+}
+$breakdownLabels = ['Present', 'Late', 'Early Leave', 'Incomplete', 'Absent', 'Excused'];
+$breakdownData = [
+    $statusCounts['present'] ?? 0,
+    $statusCounts['late'] ?? 0,
+    $statusCounts['early_leave'] ?? 0,
+    $statusCounts['incomplete'] ?? 0,
+    $statusCounts['absent'] ?? 0,
+    $statusCounts['excused'] ?? 0,
+];
+
+// Hours leaderboard: top 5 active students by progress toward required hours
+$leaderboard = $dbCharts->query("
+    SELECT u.id, u.student_id, u.first_name, u.last_name, u.required_hours,
+           COALESCE(SUM(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NOT NULL THEN a.rendered_hours ELSE 0 END), 0) AS total_hours
+    FROM users u
+    LEFT JOIN attendance a ON a.student_id = u.id
+    WHERE u.role = 'student' AND u.status = 'active'
+    GROUP BY u.id
+")->fetchAll();
+foreach ($leaderboard as &$lbStudent) {
+    $lbStudent['progress'] = $lbStudent['required_hours'] > 0
+        ? min(100, round(($lbStudent['total_hours'] / $lbStudent['required_hours']) * 100, 1))
+        : 0;
+}
+unset($lbStudent);
+usort($leaderboard, function ($a, $b) {
+    if ($a['progress'] === $b['progress']) {
+        return $b['total_hours'] <=> $a['total_hours'];
+    }
+    return $b['progress'] <=> $a['progress'];
+});
+$leaderboard = array_slice($leaderboard, 0, 5);
 $currentUser = getCurrentUser();
 $pageTitle = 'Dashboard';
 ?>
@@ -136,6 +196,35 @@ $pageTitle = 'Dashboard';
                 </div>
             </div>
             
+            <!-- Charts -->
+            <div class="row g-4 mb-4">
+                <div class="col-xl-8">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-graph-up-arrow me-2"></i>Attendance Trend (Last 30 Days)</h5>
+                            <a href="<?php echo BASE_URL; ?>modules/admin/reports.php" class="btn btn-sm btn-outline-primary">Reports</a>
+                        </div>
+                        <div class="card-body">
+                            <div style="height: 280px;">
+                                <canvas id="trendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-pie-chart me-2"></i>Status Breakdown</h5>
+                        </div>
+                        <div class="card-body">
+                            <div style="height: 280px;">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Charts and Recent Activity -->
             <div class="row g-4">
                 <!-- Recent Attendance -->
@@ -281,6 +370,37 @@ $pageTitle = 'Dashboard';
                             </div>
                         </div>
                     </div>
+
+                    <!-- Hours Leaderboard -->
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-trophy me-2"></i>Hours Leaderboard</h5>
+                        </div>
+                        <div class="card-body">
+                            <?php if ($leaderboard): ?>
+                                <?php foreach ($leaderboard as $rank => $student): ?>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <div class="fw-medium">
+                                                <span class="badge bg-primary rounded-pill me-2"><?php echo $rank + 1; ?></span><?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?>
+                                                <small class="text-muted"><?php echo htmlspecialchars($student['student_id']); ?></small>
+                                            </div>
+                                            <span class="badge bg-success"><?php echo number_format($student['progress'], 1); ?>%</span>
+                                        </div>
+                                        <div class="progress" style="height: 6px;">
+                                            <div class="progress-bar bg-success" style="width: <?php echo min(100, $student['progress']); ?>%"></div>
+                                        </div>
+                                        <small class="text-muted"><?php echo number_format($student['total_hours'], 1); ?> / <?php echo number_format($student['required_hours'], 1); ?> hrs</small>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <div class="empty-state">
+                                    <i class="bi bi-trophy"></i>
+                                    <h5>No students yet</h5>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -303,6 +423,109 @@ $pageTitle = 'Dashboard';
     </div>
     
     <?php include __DIR__ . '/../../includes/footer.php'; ?>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof Chart === 'undefined') return;
+
+        var cssVar = function (name, fallback) {
+            var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+            return v || fallback;
+        };
+        var hexA = function (hex, a) {
+            var h = hex.replace('#', '');
+            if (h.length === 3) {
+                h = h.split('').map(function (c) { return c + c; }).join('');
+            }
+            var n = parseInt(h, 16);
+            return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+        };
+
+        var primary = cssVar('--primary-color', '#4f46e5');
+        var danger = cssVar('--danger-color', '#dc2626');
+        var tickColor = cssVar('--text-secondary', '#64748b');
+        var gridColor = cssVar('--border-color', '#e2e8f0');
+        Chart.defaults.color = tickColor;
+        Chart.defaults.font.family = "'Inter', sans-serif";
+
+        var trendEl = document.getElementById('trendChart');
+        if (trendEl) {
+            new Chart(trendEl, {
+                type: 'line',
+                data: {
+                    labels: <?php echo json_encode($trendLabels); ?>,
+                    datasets: [
+                        {
+                            label: 'Attended',
+                            data: <?php echo json_encode($trendAttended); ?>,
+                            borderColor: primary,
+                            backgroundColor: hexA(primary, 0.15),
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            pointHoverRadius: 4
+                        },
+                        {
+                            label: 'Absent',
+                            data: <?php echo json_encode($trendAbsent); ?>,
+                            borderColor: danger,
+                            backgroundColor: hexA(danger, 0.12),
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            pointHoverRadius: 4
+                        },
+                        {
+                            label: 'Excused',
+                            data: <?php echo json_encode($trendExcused); ?>,
+                            borderColor: '#7c3aed',
+                            backgroundColor: 'rgba(124, 58, 237, 0.12)',
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            pointHoverRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: gridColor } }
+                    },
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        var statusEl = document.getElementById('statusChart');
+        if (statusEl) {
+            new Chart(statusEl, {
+                type: 'doughnut',
+                data: {
+                    labels: <?php echo json_encode($breakdownLabels); ?>,
+                    datasets: [{
+                        data: <?php echo json_encode($breakdownData); ?>,
+                        backgroundColor: ['#059669', '#d97706', '#0284c7', '#f59e0b', '#dc2626', '#7c3aed'],
+                        borderWidth: 2,
+                        borderColor: cssVar('--card-bg', '#ffffff')
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+    });
+    </script>
     <script>
     // Auto-refresh stats every 30 seconds
     setInterval(function() {

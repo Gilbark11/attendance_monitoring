@@ -78,6 +78,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $db->commit();
 
                     logActivity('leave_approved', "Approved leave request #$requestId ($created excused day(s) created, $updated updated, $skipped attended)", $req['student_id']);
+                    createNotification(
+                        (int)$req['student_id'],
+                        'leave_approved',
+                        'Leave approved',
+                        'Your leave request for ' . date('M d, Y', strtotime($req['date_from'])) . ' to ' . date('M d, Y', strtotime($req['date_to'])) . ' was approved.' . ($reviewNote !== '' ? ' Note: ' . $reviewNote : ''),
+                        'modules/student/leave.php'
+                    );
                     $message = "Request approved. $created day(s) marked Excused"
                         . ($updated ? ", $updated updated" : "")
                         . ($skipped ? ", $skipped day(s) kept as attended" : "") . ".";
@@ -87,6 +94,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $db->commit();
 
                     logActivity('leave_rejected', "Rejected leave request #$requestId", $req['student_id']);
+                    createNotification(
+                        (int)$req['student_id'],
+                        'leave_rejected',
+                        'Leave request rejected',
+                        'Your leave request for ' . date('M d, Y', strtotime($req['date_from'])) . ' to ' . date('M d, Y', strtotime($req['date_to'])) . ' was rejected.' . ($reviewNote !== '' ? ' Note: ' . $reviewNote : ''),
+                        'modules/student/leave.php'
+                    );
                     $message = 'Request rejected.';
                 }
             } catch (Exception $e) {

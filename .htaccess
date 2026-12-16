@@ -22,7 +22,7 @@ Options -Indexes
 </FilesMatch>
 
 # Protect setup/maintenance scripts from web access (CLI only)
-<FilesMatch "^(fix_passwords|setup_db|check_missed_attendance)\.php$">
+<FilesMatch "^(fix_passwords|setup_db|check_missed_attendance|mark_absent)\.php$">
     Order allow,deny
     Deny from all
 </FilesMatch>

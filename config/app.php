@@ -174,6 +174,43 @@ function setSetting($key, $value, $description = null, $userId = null) {
 }
 
 /**
+ * Scheduled OJT weekdays (ISO: 1=Mon .. 7=Sun) from settings
+ */
+function getScheduledWeekdays() {
+    $raw = getSetting('ojt_weekdays', '1,2,3,4,5');
+    $days = [];
+    foreach (explode(',', (string)$raw) as $part) {
+        $day = intval(trim($part));
+        if ($day >= 1 && $day <= 7) {
+            $days[] = $day;
+        }
+    }
+    $days = array_values(array_unique($days));
+    sort($days);
+    return $days ?: [1, 2, 3, 4, 5];
+}
+
+/**
+ * Is the given date a scheduled OJT day?
+ */
+function isScheduledDay($date) {
+    return in_array((int)date('N', strtotime($date)), getScheduledWeekdays(), true);
+}
+
+/**
+ * Create an in-app notification for a user (bell). Never throws.
+ */
+function createNotification($userId, $type, $title, $message, $link = null) {
+    try {
+        $stmt = getDB()->prepare("INSERT INTO notifications (user_id, type, title, message, link) VALUES (?, ?, ?, ?, ?)");
+        return $stmt->execute([(int)$userId, $type, $title, $message, $link]);
+    } catch (Exception $e) {
+        error_log('createNotification failed: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
  * Format time duration
  */
 function formatDuration($hours) {

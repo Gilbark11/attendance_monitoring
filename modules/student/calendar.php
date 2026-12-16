@@ -36,6 +36,14 @@ foreach ($stmt->fetchAll() as $record) {
     $attendanceData[date('j', strtotime($record['date']))] = $record;
 }
 
+// Get holidays for this month
+$stmt = $db->prepare("SELECT holiday_date, name FROM holidays WHERE holiday_date BETWEEN ? AND ?");
+$stmt->execute([$startDate, $endDate]);
+$holidaysByDay = [];
+foreach ($stmt->fetchAll() as $holidayRow) {
+    $holidaysByDay[date('j', strtotime($holidayRow['holiday_date']))] = $holidayRow['name'];
+}
+
 // Get stats for this month
 $stmt = $db->prepare("
     SELECT 
@@ -181,6 +189,7 @@ $csrfToken = generateCSRFToken();
                                 $record = $attendanceData[$day] ?? null;
                                 $hasRecord = $record !== null;
                                 $isFuture = $dateStr > $today;
+                                $holidayName = $holidaysByDay[$day] ?? null;
                                 
                                 $dayClass = 'calendar-day';
                                 $statusClass = '';
@@ -194,6 +203,9 @@ $csrfToken = generateCSRFToken();
                                     if ($record['time_in']) $timeParts[] = 'In: ' . date('h:i A', strtotime($record['time_in']));
                                     if ($record['time_out']) $timeParts[] = 'Out: ' . date('h:i A', strtotime($record['time_out']));
                                     $timeInfo = implode(' | ', $timeParts);
+                                } elseif ($holidayName) {
+                                    $dayClass .= ' holiday';
+                                    $statusText = 'Holiday';
                                 } elseif ($isFuture) {
                                     $dayClass .= ' future-day';
                                 } elseif (!$isToday && $day < date('j')) {
@@ -206,10 +218,13 @@ $csrfToken = generateCSRFToken();
                                      data-date="<?php echo $dateStr; ?>"
                                      data-bs-toggle="tooltip" 
                                      data-bs-placement="top"
-                                     title="<?php echo $hasRecord ? htmlspecialchars($timeInfo . ' | ' . $statusText) : ($isFuture ? 'Future date' : ($isToday ? 'Today' : 'No record (Absent)')); ?>">
+                                     title="<?php echo $hasRecord ? htmlspecialchars($timeInfo . ' | ' . $statusText) : ($holidayName ? htmlspecialchars($holidayName) : ($isFuture ? 'Future date' : ($isToday ? 'Today' : 'No record (Absent)'))); ?>">
                                     <div class="day-number"><?php echo $day; ?></div>
                                     <?php if ($isToday): ?>
                                         <div class="day-status"><span class="badge bg-primary">Today</span></div>
+                                    <?php endif; ?>
+                                    <?php if (!$hasRecord && $holidayName): ?>
+                                        <div class="day-status"><span class="badge badge-status-holiday">Holiday</span></div>
                                     <?php endif; ?>
                                     <?php if ($hasRecord): ?>
                                         <div class="day-status badge badge-status-<?php echo $record['status']; ?>"><?php echo $statusText; ?></div>
@@ -243,6 +258,7 @@ $csrfToken = generateCSRFToken();
                         <span class="badge badge-status-late"><i class="bi bi-circle-fill me-1"></i>Late</span>
                         <span class="badge badge-status-early_leave"><i class="bi bi-circle-fill me-1"></i>Early Leave</span>
                         <span class="badge badge-status-excused"><i class="bi bi-circle-fill me-1"></i>Excused</span>
+                        <span class="badge badge-status-holiday"><i class="bi bi-circle-fill me-1"></i>Holiday</span>
                         <span class="badge bg-primary"><i class="bi bi-circle-fill me-1"></i>Today</span>
                     </div>
                 </div>
