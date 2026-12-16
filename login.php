@@ -163,15 +163,15 @@ $heroHours = getSetting('default_required_hours', 300);
 
                 <div class="hero-stats gs-in">
                     <div class="hero-stat">
-                        <div class="hero-stat-value"><span class="counter" data-count="<?php echo (int)$heroStudents; ?>">0</span></div>
+                        <div class="hero-stat-value"><span class="counter" data-count="<?php echo (int)$heroStudents; ?>"><?php echo (int)$heroStudents; ?></span></div>
                         <div class="hero-stat-label">Student Accounts</div>
                     </div>
                     <div class="hero-stat">
-                        <div class="hero-stat-value"><span class="counter" data-count="<?php echo (int)$heroQRCodes; ?>">0</span></div>
+                        <div class="hero-stat-value"><span class="counter" data-count="<?php echo (int)$heroQRCodes; ?>"><?php echo (int)$heroQRCodes; ?></span></div>
                         <div class="hero-stat-label">QR Codes Issued</div>
                     </div>
                     <div class="hero-stat">
-                        <div class="hero-stat-value"><span class="counter" data-count="<?php echo (int)$heroHours; ?>">0</span></div>
+                        <div class="hero-stat-value"><span class="counter" data-count="<?php echo (int)$heroHours; ?>"><?php echo (int)$heroHours; ?></span></div>
                         <div class="hero-stat-label">Required OJT Hours</div>
                     </div>
                 </div>

@@ -62,10 +62,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Auto-focus student_id field
+    // Auto-focus student_id field (without scrolling the hero panel away)
     const studentIdField = document.getElementById('student_id');
     if (studentIdField) {
-        studentIdField.focus();
+        try { studentIdField.focus({ preventScroll: true }); }
+        catch (e) { studentIdField.focus(); }
     }
     
     // Logout success message (local Bootstrap toast)
@@ -94,7 +95,13 @@ function showLoginToast(message, type = 'info') {
 
 function initLoginAnimations() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || !window.gsap) return; // Content stays fully visible without GSAP
+    if (reduced || !window.gsap) {
+        // No animation: make sure counters show their final values
+        document.querySelectorAll('.counter').forEach(el => {
+            el.textContent = el.dataset.count || el.textContent;
+        });
+        return;
+    }
 
     const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
@@ -124,16 +131,18 @@ function initLoginAnimations() {
     });
     gsap.to('.hero-brand-icon', { y: -4, duration: 1.8, repeat: -1, yoyo: true, ease: 'sine.inOut' });
 
-    // Animated counters
+    // Animated counters (HTML already contains final values as fallback)
     document.querySelectorAll('.counter').forEach(el => {
         const target = parseInt(el.dataset.count || '0', 10);
         const obj = { val: 0 };
-        gsap.to(obj, {
+        el.textContent = '0';
+        gsap.fromTo(obj, { val: 0 }, {
             val: target,
             duration: 1.6,
             delay: 0.5,
             ease: 'power2.out',
-            onUpdate: () => { el.textContent = Math.round(obj.val); }
+            onUpdate: () => { el.textContent = Math.round(obj.val); },
+            onComplete: () => { el.textContent = target; }
         });
     });
 
