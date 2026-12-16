@@ -102,6 +102,14 @@ $csrfToken = generateCSRFToken();
                         <span>0 hrs</span>
                         <span><?php echo number_format($stats['required_hours'], 1); ?> hrs</span>
                     </div>
+                    <?php if (!empty($stats['in_progress_hours']) && $stats['in_progress_hours'] > 0): ?>
+                        <div class="mt-2 text-info small">
+                            <i class="bi bi-hourglass-split me-1"></i>
+                            In progress today: <strong><?php echo number_format($stats['in_progress_hours'], 1); ?> hrs</strong>
+                            since <?php echo date('h:i A', strtotime($stats['in_progress_since'])); ?>
+                            <span class="text-muted">(added to progress after time-out)</span>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
             

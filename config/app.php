@@ -274,12 +274,27 @@ function getStudentStats($studentId) {
     $stmt->execute([$studentId]);
     $incomplete = $stmt->fetch()['incomplete'];
     
+    // In-progress elapsed hours for today's open session (display only).
+    // Not credited to total/progress until the student times out, so
+    // official rendered hours and admin reports stay consistent.
+    $inProgressHours = 0.0;
+    $inProgressSince = null;
+    $stmt = $db->prepare("SELECT time_in FROM attendance WHERE student_id = ? AND date = ? AND time_in IS NOT NULL AND time_out IS NULL");
+    $stmt->execute([$studentId, date('Y-m-d')]);
+    $openRow = $stmt->fetch();
+    if ($openRow) {
+        $inProgressSince = $openRow['time_in'];
+        $inProgressHours = calculateRenderedHours($openRow['time_in'], date('Y-m-d H:i:s'));
+    }
+    
     return [
         'total_hours' => $totalHours,
         'required_hours' => $requiredHours,
         'remaining_hours' => max(0, $requiredHours - $totalHours),
         'completed_sessions' => $completed,
         'incomplete_sessions' => $incomplete,
+        'in_progress_hours' => $inProgressHours,
+        'in_progress_since' => $inProgressSince,
         'progress_percent' => $requiredHours > 0 ? min(100, round(($totalHours / $requiredHours) * 100, 1)) : 0
     ];
 }
