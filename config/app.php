@@ -312,7 +312,7 @@ function getAdminDashboardStats() {
     $stats['completed_today'] = $stmt->fetch()['count'];
     
     // Total rendered hours (all time)
-    $stmt = $db->query("SELECT COALESCE(SUM(rendered_hours), 0) as total FROM attendance WHERE status IN ('present', 'incomplete')");
+    $stmt = $db->query("SELECT COALESCE(SUM(rendered_hours), 0) as total FROM attendance WHERE time_in IS NOT NULL AND time_out IS NOT NULL");
     $stats['total_rendered_hours'] = $stmt->fetch()['total'];
     
     // Students who haven't completed required hours
@@ -321,7 +321,7 @@ function getAdminDashboardStats() {
         WHERE u.role = 'student' AND u.status = 'active'
         AND (
             SELECT COALESCE(SUM(rendered_hours), 0) FROM attendance a 
-            WHERE a.student_id = u.id AND a.status IN ('present', 'incomplete')
+            WHERE a.student_id = u.id AND a.time_in IS NOT NULL AND a.time_out IS NOT NULL
         ) < u.required_hours
     ");
     $stats['incomplete_students'] = $stmt->fetch()['count'];

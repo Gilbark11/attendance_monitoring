@@ -226,7 +226,7 @@ $csrfToken = generateCSRFToken();
                                     <?php endforeach; ?>
                                 </div>
                                 <div class="text-center mt-3">
-                                    <a href="<?php echo BASE_URL; ?>student/calendar.php" class="btn btn-outline-primary btn-sm">View Full Calendar</a>
+                                    <a href="<?php echo BASE_URL; ?>modules/student/calendar.php" class="btn btn-outline-primary btn-sm">View Full Calendar</a>
                                 </div>
                             <?php else: ?>
                                 <div class="text-center py-4">

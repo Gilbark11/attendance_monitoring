@@ -192,7 +192,7 @@ $stmt = $db->prepare("
            COUNT(a.id) as attendance_count,
            MAX(a.date) as last_attendance
     FROM users u
-    LEFT JOIN attendance a ON a.student_id = u.id AND a.status IN ('present', 'incomplete')
+    LEFT JOIN attendance a ON a.student_id = u.id AND a.time_in IS NOT NULL AND a.time_out IS NOT NULL
     WHERE $whereClause
     GROUP BY u.id
     ORDER BY u.created_at DESC
@@ -467,7 +467,7 @@ $csrfToken = generateCSRFToken();
                         <div class="card">
                             <div class="card-header d-flex justify-content-between align-items-center">
                                 <h5 class="mb-0"><i class="bi bi-calendar-check me-2"></i>Attendance History</h5>
-                                <a href="<?php echo BASE_URL; ?>admin/attendance.php?student_id=<?php echo $student['id']; ?>" class="btn btn-sm btn-outline-primary">View All</a>
+                                <a href="<?php echo BASE_URL; ?>modules/admin/attendance.php?student_id=<?php echo $student['id']; ?>" class="btn btn-sm btn-outline-primary">View All</a>
                             </div>
                             <div class="card-body p-0">
                                 <?php

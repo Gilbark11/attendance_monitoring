@@ -143,7 +143,7 @@ $pageTitle = 'Dashboard';
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Recent Attendance Records</h5>
-                            <a href="<?php echo BASE_URL; ?>admin/attendance.php" class="btn btn-sm btn-outline-primary">View All</a>
+                            <a href="<?php echo BASE_URL; ?>modules/admin/attendance.php" class="btn btn-sm btn-outline-primary">View All</a>
                         </div>
                         <div class="card-body p-0">
                             <?php
@@ -240,7 +240,7 @@ $pageTitle = 'Dashboard';
                                 SELECT u.id, u.student_id, u.first_name, u.last_name, u.required_hours,
                                        COALESCE(SUM(a.rendered_hours), 0) as total_hours
                                 FROM users u
-                                LEFT JOIN attendance a ON a.student_id = u.id AND a.status IN ('present', 'incomplete')
+                                LEFT JOIN attendance a ON a.student_id = u.id AND a.time_in IS NOT NULL AND a.time_out IS NOT NULL
                                 WHERE u.role = 'student' AND u.status = 'active'
                                 GROUP BY u.id
                                 HAVING COALESCE(SUM(a.rendered_hours), 0) < u.required_hours
@@ -255,7 +255,7 @@ $pageTitle = 'Dashboard';
                                         $remaining = $student['required_hours'] - $student['total_hours'];
                                         $progress = $student['required_hours'] > 0 ? round(($student['total_hours'] / $student['required_hours']) * 100) : 0;
                                     ?>
-                                        <a href="<?php echo BASE_URL; ?>admin/students.php?action=view&id=<?php echo $student['id']; ?>" class="list-group-item list-group-item-action">
+                                        <a href="<?php echo BASE_URL; ?>modules/admin/students.php?action=view&id=<?php echo $student['id']; ?>" class="list-group-item list-group-item-action">
                                             <div class="d-flex justify-content-between align-items-center mb-1">
                                                 <div>
                                                     <div class="fw-medium"><?php echo htmlspecialchars($student['first_name'] . ' ' . $student['last_name']); ?></div>

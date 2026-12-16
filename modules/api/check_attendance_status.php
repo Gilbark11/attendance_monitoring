@@ -10,7 +10,8 @@ requireLogin();
 header('Content-Type: application/json');
 
 $input = json_decode(file_get_contents('php://input'), true);
-$studentId = $input['student_id'] ?? ($_SESSION['user_id'] ?? 0);
+// Students may only query their own status; admins may query any student
+$studentId = hasRole('admin') ? ($input['student_id'] ?? ($_SESSION['user_id'] ?? 0)) : ($_SESSION['user_id'] ?? 0);
 
 if (!$studentId) {
     echo json_encode(['success' => false, 'message' => 'Student ID required']);

@@ -166,13 +166,13 @@ $csrfToken = generateCSRFToken();
                         </div>
                         <div class="card-body">
                             <div class="d-grid gap-2">
-                                <a href="<?php echo BASE_URL; ?>student/attendance.php" class="btn btn-primary">
+                                <a href="<?php echo BASE_URL; ?>modules/student/attendance.php" class="btn btn-primary">
                                     <i class="bi bi-qr-code-scan me-2"></i>Scan QR Code (Time In/Out)
                                 </a>
-                                <a href="<?php echo BASE_URL; ?>student/calendar.php" class="btn btn-outline-primary">
+                                <a href="<?php echo BASE_URL; ?>modules/student/calendar.php" class="btn btn-outline-primary">
                                     <i class="bi bi-calendar-month me-2"></i>View Calendar
                                 </a>
-                                <a href="<?php echo BASE_URL; ?>student/hours.php" class="btn btn-outline-success">
+                                <a href="<?php echo BASE_URL; ?>modules/student/hours.php" class="btn btn-outline-success">
                                     <i class="bi bi-clock-history me-2"></i>My Hours Detail
                                 </a>
                             </div>
@@ -222,7 +222,7 @@ $csrfToken = generateCSRFToken();
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Recent Attendance</h5>
-                            <a href="<?php echo BASE_URL; ?>student/calendar.php" class="btn btn-sm btn-outline-primary">View All</a>
+                            <a href="<?php echo BASE_URL; ?>modules/student/calendar.php" class="btn btn-sm btn-outline-primary">View All</a>
                         </div>
                         <div class="card-body p-0">
                             <?php if ($recentAttendance): ?>
