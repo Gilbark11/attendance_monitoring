@@ -54,7 +54,13 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link <?php echo $currentPage === 'settings.php' ? 'active' : ''; ?>" 
+                        <a class="nav-link <?php echo $currentPage === 'activity_logs.php' ? 'active' : ''; ?>" 
+                           href="<?php echo BASE_URL; ?>modules/admin/activity_logs.php">
+                            <i class="bi bi-journal-text me-1"></i>Activity Logs
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <?php echo $currentPage === 'settings.php' ? 'active' : ''; ?>"
                            href="<?php echo BASE_URL; ?>modules/admin/settings.php">
                             <i class="bi bi-gear me-1"></i>Settings
                         </a>
