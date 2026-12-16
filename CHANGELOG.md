@@ -2,9 +2,65 @@
 
 All notable changes to the OJT Attendance Monitoring System will be documented in this file.
 
+## [Unreleased]
+
+### Planned
+
+- REST API with token authentication
+- Multi-language support
+- Offline PWA support
+- Biometric attendance option
+- Additional Tier 2/Tier 3 automation and analytics
+
+## [1.1.0] - 2026-12-16
+
+### Added
+
+- **Leave/excuse management** with student submissions, optional JPG/JPEG/PNG/PDF proof uploads (2 MB limit), protected admin proof downloads, approval/rejection review, and automatic creation of `excused` attendance days for approved ranges.
+- **Holidays and OJT schedule settings**, including configurable scheduled weekdays and exclusion of holidays from scheduling and auto-absent marking.
+- **Nightly auto-absent marking** through the CLI-only `mark_absent.php` job. It defaults to yesterday, supports an optional date argument, is idempotent, respects approved leave, and creates notifications for newly marked absences.
+- **In-app notification system** with a notification bell/dropdown, full notifications page, read/mark-all actions, announcement broadcasts, and leave-decision notifications.
+- **Admin announcements** for broadcasting messages to active students.
+- **Dashboard analytics** with Chart.js attendance trend/status charts and an hours leaderboard.
+- **Admin activity-log viewer** with search, filters, pagination, and CSV export.
+- **Bulk student CSV import** with a downloadable sample template and per-row error/skip reporting.
+- **Optional email notifications** with SMTP settings, a settings-page test email, and the CLI-only missed-attendance reminder job. Email remains disabled by default.
+- **In-progress elapsed-hours display** for a student's currently open time-in session on the dashboard and hours pages.
+
+### Changed
+
+- Removed GPS geofencing and Leaflet-based location configuration in favor of the random QR-code attendance workflow.
+- Made attendance time windows flexible: students can record time-in/time-out outside expected windows, while the resulting status records `late` or `early_leave` when applicable.
+- Official progress and rendered-hours calculations now consistently count completed sessions (`present`, `late`, and `early_leave` with both times recorded); incomplete open sessions are shown separately as in-progress elapsed time.
+- Redesigned the interface around the Slate Indigo theme system, with Indigo as the default, Emerald as an alternate light theme, token-based Dark mode, Inter typography, a fixed desktop sidebar, and a mobile top bar/off-canvas navigation.
+- Enhanced the login page with a split hero/panel layout, feature and workflow highlights, live-count presentation, loading state, responsive mobile banner, and cache-busted CSS/JS assets.
+- Kept retired legacy theme values harmless by falling back to Indigo when an unsupported theme is stored.
+
+### Fixed
+
+- Fixed an IDOR vulnerability in the attendance-status API by forcing students to query only their own records; only admins may request another student's status.
+- Fixed eight broken internal links missing the `modules/` path prefix.
+- Fixed report SQL aliases and report-tab rendering so daily/summary data and expected column names display correctly.
+- Fixed administrator statistics so qualifying late and early-leave completed sessions are included correctly.
+- Hardened direct web access to CLI/setup/maintenance scripts and related `.htaccess` protections.
+
+### Database
+
+- Added `leave_requests`, `holidays`, `announcements`, and `notifications` tables.
+- Added `excused` to the attendance status enum.
+- Added `ojt_weekdays` and `auto_absent_enabled` system settings.
+- The current schema contains nine tables: `users`, `qr_codes`, `attendance`, `system_settings`, `activity_logs`, `leave_requests`, `holidays`, `announcements`, and `notifications`.
+
+### Security
+
+- Leave proof uploads use extension/MIME/size validation and randomized stored filenames.
+- Proof files are stored outside direct URL access and served only to authorized admins through `download_proof.php` with path-containment checks.
+- CLI-only database setup and scheduled jobs are blocked from browser access.
+
 ## [1.0.0] - 2024-12-15
 
 ### Added
+
 - **Complete OJT Attendance Monitoring System** with admin and student portals
 - **Role-Based Access Control (RBAC)** - Admin and Student roles with strict separation
 - **QR Code Attendance System** - Camera-based scanning with HTML5-QRCode library
@@ -22,6 +78,7 @@ All notable changes to the OJT Attendance Monitoring System will be documented i
 - **Responsive Design** - Bootstrap 5, works on mobile/tablet/desktop
 
 ### Admin Features
+
 - Dashboard with real-time statistics cards
 - Student CRUD with search, filter, pagination
 - Attendance records with advanced filtering
@@ -31,6 +88,7 @@ All notable changes to the OJT Attendance Monitoring System will be documented i
 - System configuration panel
 
 ### Student Features
+
 - Personal dashboard with progress tracking
 - Camera-based QR scanner with manual fallback
 - GPS-verified attendance recording
@@ -38,6 +96,7 @@ All notable changes to the OJT Attendance Monitoring System will be documented i
 - Hours progress and session history
 
 ### Security
+
 - Password hashing with bcrypt (cost 10)
 - Prepared statements throughout
 - CSRF tokens on all forms
@@ -46,6 +105,7 @@ All notable changes to the OJT Attendance Monitoring System will be documented i
 - Role-based middleware protection
 
 ### Technical
+
 - PHP 8+ with PDO MySQL
 - Bootstrap 5.3 for UI
 - Chart.js ready for future charts
@@ -55,21 +115,12 @@ All notable changes to the OJT Attendance Monitoring System will be documented i
 - Modular architecture with clean separation
 
 ### Database
+
 - 6 tables: users, attendance, qr_codes, geofence_settings, system_settings, activity_logs
 - Foreign key constraints and indexes
 - Sample data included (1 admin, 5 students)
 
 ### Default Credentials
+
 - Admin: ADMIN001 / admin123
 - Students: 2023-0001 to 2023-0005 / student123
-
-## [Unreleased]
-
-### Planned
-- Email notifications for attendance alerts
-- REST API with token authentication
-- Multi-language support
-- Attendance analytics charts
-- Bulk student import (CSV)
-- Offline PWA support
-- Biometric attendance option

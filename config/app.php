@@ -14,7 +14,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Application constants
 define('APP_NAME', 'OJT Attendance Monitoring System');
-define('APP_VERSION', '1.0.0');
+define('APP_VERSION', '1.1.0');
 define('BASE_URL', 'http://localhost/attendance_monitoring/');
 define('ASSETS_URL', BASE_URL . 'assets/');
 

@@ -1,107 +1,141 @@
 # OJT Attendance Monitoring System
 
-A complete, production-ready web-based attendance monitoring system for On-the-Job Training (OJT) students featuring QR code scanning, GPS geofencing, role-based access control, theme customization, and comprehensive reporting.
+A PHP/MySQL web application for monitoring On-the-Job Training (OJT) attendance with QR-code time-in/time-out, role-based admin and student portals, leave management, notifications, scheduled auto-absent marking, reports, and a responsive Slate Indigo interface.
 
-## 🚀 Features Overview
+## Features
 
-### 👨‍💼 Admin Features
-| Module | Description |
-|--------|-------------|
-| **Dashboard** | Real-time statistics: total students, active students, present today, completed sessions, total rendered hours, incomplete students, completion rate |
-| **Student Management** | Full CRUD: add, edit, view, deactivate/activate, reset passwords, delete (if no attendance) |
-| **Attendance Monitoring** | View all records with search, date range, status, student filters; pagination; CSV export |
-| **QR Code Management** | Generate time-in/time-out QR codes (1-50 at once), configurable expiry, view/print/download QR codes, activate/deactivate |
-| **Geofence Configuration** | Interactive Leaflet map to set coordinates, radius (10-5000m), multiple geofences, activate/deactivate, location testing |
-| **Reports** | 4 report types: Summary, Daily, Hours, Individual Student; all with CSV export |
-| **System Settings** | Attendance time windows, default required hours, QR expiry, session timeout, admin password change |
-| **Theme Customization** | 9 color themes + Dark Mode, persists across sessions, applies to entire system |
+### Admin portal
 
-### 🎓 Student Features
-| Module | Description |
-|--------|-------------|
-| **Dashboard** | Progress cards (required/completed/remaining hours), progress bar, today's attendance status, quick actions, recent sessions, available QR codes |
-| **QR Code Scanner** | Camera-based scanning (HTML5-QRCode), manual entry fallback, GPS verification, real-time feedback, time window validation |
-| **Attendance Calendar** | Monthly calendar view with color-coded status badges (present/incomplete/absent/late/early leave), tooltips with time details |
-| **Hours Tracking** | Overall progress, monthly breakdown, session history, average hours/session, remaining hours calculator |
-| **Password Management** | Forced change on first login, secure password update with strength meter |
+- **Dashboard** — Student, attendance, completion, and rendered-hours statistics; Chart.js attendance trend/status charts; hours leaderboard.
+- **Student management** — Add, edit, view, activate/deactivate, reset passwords, and delete students when deletion is permitted.
+- **Bulk import** — Import students from CSV with a downloadable sample file and per-row validation results.
+- **QR codes** — Generate time-in and time-out codes, configure expiry, activate/deactivate codes, and view, print, or download them.
+- **Attendance monitoring** — Search/filter attendance records by student, date range, and status; pagination and CSV export.
+- **Leave review** — Review pending leave/excuse requests, inspect uploaded proof files through the protected download controller, and approve or reject requests.
+- **Holidays & schedule** — Maintain holidays/suspensions, configurable OJT weekdays, and the nightly auto-absent setting.
+- **Announcements** — Broadcast announcements to active students as in-app notifications.
+- **Activity logs** — Search, filter, paginate, and export the audit trail.
+- **Reports** — Summary, daily, hours, and individual-student reports with CSV export.
+- **Settings** — Attendance windows, default required hours, QR expiry, session timeout, admin password, and optional email/SMTP configuration with a test-email action.
 
-### 🔒 Security Features
-- **Role-Based Access Control (RBAC)** - Admin/Student separation with middleware
-- **Password Hashing** - bcrypt with cost 10
-- **CSRF Protection** - Token validation on all forms
-- **SQL Injection Prevention** - PDO prepared statements throughout
-- **Session Management** - Configurable timeout, secure cookies, regeneration on login
-- **Input Validation & Sanitization** - Server-side and client-side
-- **Geofencing** - Haversine formula GPS verification
-- **QR Code Validation** - Type checking, expiry, active status, duplicate prevention
-- **Activity Logging** - Audit trail for all actions
-- **XSS Protection** - Output escaping, CSP-ready
+### Student portal
 
-### 🎨 Theme System
-- **9 Color Themes**: Blue (default), Green, Purple, Red, Orange, Teal, Indigo, Pink
-- **Dark Mode** - Full dark theme support
-- **Persistent** - Saved to localStorage, survives refresh/logout
-- **System-wide** - Applies to navbar, cards, buttons, tables, forms, modals, login page
-- **Accessible** - Color contrast maintained
+- **Dashboard** — Required/completed/remaining hours, progress, today's status, elapsed time for an open session, recent sessions, and available QR codes.
+- **QR scanner** — Camera scanning with HTML5-QRCode or manual code entry. No GPS or location permission is required.
+- **Calendar** — Monthly attendance view for present, absent, incomplete, late, early-leave, excused, and holiday states.
+- **Hours** — Completed-session totals, monthly breakdown, session history, and remaining-hours calculation. An open session's elapsed time is displayed for convenience, but official progress counts completed sessions only.
+- **Leave requests** — Submit dated leave/excuse requests with an optional supporting proof file and track review status.
+- **Notifications** — Notification bell, dropdown, and full notifications page for announcements, leave decisions, and auto-absent notices.
 
-## 📋 Requirements
-- **PHP** 8.0+
-- **MySQL** 5.7+ / MariaDB 10.3+
-- **Web Server** Apache/Nginx with mod_rewrite
-- **SSL Certificate** (required for production GPS)
-- **Extensions** PDO, PDO_MySQL, mbstring, json
+### Attendance rules
 
-## 📦 Installation
+- Admins post separate time-in and time-out QR codes.
+- A QR code must match the expected action, be active, and be unexpired; duplicate time-in/time-out actions are rejected.
+- Camera access requires a secure context: `localhost` or HTTPS.
+- Configurable time windows classify sessions as `late` or `early_leave`; they do not block time-in or time-out.
+- Official rendered hours are counted only when both `time_in` and `time_out` are present.
+- Attendance statuses are `present`, `absent`, `incomplete`, `late`, `early_leave`, and `excused`.
 
-### 1. Clone Repository
+### Leave workflow
+
+1. A student submits a leave range, reason/category, and—when proof is available—a JPG, JPEG, PNG, or PDF file up to 2 MB.
+2. Overlapping pending or approved requests for the same student are blocked.
+3. An admin approves or rejects the request.
+4. Approval creates `excused` attendance rows only for dates without recorded time-in/time-out, preserving days the student actually attended.
+5. Proof files are stored under `uploads/leaves/` and are served only through `modules/admin/download_proof.php`; they are not directly web-accessible.
+
+### Scheduling and auto-absent marking
+
+- Scheduled OJT weekdays use ISO day numbers (`1` = Monday through `7` = Sunday) and default to Monday-Friday.
+- Dates listed as holidays are excluded from the OJT schedule.
+- The CLI job `mark_absent.php` marks the previous day by default. It accepts an optional `YYYY-MM-DD` argument, skips disabled/non-scheduled/holiday dates, creates an `absent` or approved-leave `excused` row, and sends an `absent_marked` notification when it creates an absence.
+- `check_missed_attendance.php` is a CLI job for email reminders when email delivery is enabled.
+
+## Requirements
+
+- PHP 8.0+
+- MySQL 5.7+ or MariaDB 10.3+
+- Apache with `mod_rewrite` (XAMPP is suitable for local development)
+- PHP extensions: PDO, PDO_MySQL, mbstring, json, fileinfo
+- A modern browser with JavaScript, localStorage, and camera support for QR scanning
+
+> For camera scanning outside `localhost`, serve the application over HTTPS.
+
+## Installation
+
+### 1. Clone the repository
+
 ```bash
 git clone https://github.com/Gilbark11/attendance_monitoring.git
 cd attendance_monitoring
 ```
 
-### 2. Database Setup
-```bash
-# Option A: Run setup script (creates DB, tables, sample data)
-# Visit in browser: http://localhost/attendance_monitoring/setup_db.php
+### 2. Configure the database connection
 
-# Option B: Manual import via phpMyAdmin/CLI
+Copy the example configuration and edit the credentials for your environment:
+
+```bash
+cp config/database.example.php config/database.php
+```
+
+On Windows PowerShell:
+
+```powershell
+Copy-Item config/database.example.php config/database.php
+```
+
+`config/database.php` is intentionally ignored by Git. Do not commit real credentials.
+
+### 3. Create and populate the database
+
+**Option A — CLI setup script**
+
+The setup script reads `sql/schema.sql` and must be run from the command line; browser access is intentionally denied:
+
+```bash
+php setup_db.php
+```
+
+> The script currently uses `localhost`, user `root`, and an empty password. Edit those values in `setup_db.php` first if your MySQL account differs.
+
+**Option B — Import the schema**
+
+Import `sql/schema.sql` with phpMyAdmin, or from a shell when you know your MySQL credentials:
+
+```bash
 mysql -u root -p < sql/schema.sql
 ```
 
-### 3. Configure Database
-Edit `config/database.php`:
-```php
-$host = 'localhost';
-$dbname = 'ojt_attendance';
-$username = 'root';
-$password = '';  // Set your password
-```
+The schema creates database `ojt_attendance` if needed, installs nine tables, inserts the default settings, and seeds one admin plus five sample students.
 
-### 4. Web Server Configuration
-**Apache** (XAMPP/WAMP):
-- Enable `mod_rewrite` in `httpd.conf`
-- Set `AllowOverride All` for project directory
-- DocumentRoot points to project folder
+### 4. Configure the web server
 
-**Nginx**:
-```nginx
-location / {
-    try_files $uri $uri/ /index.php?$query_string;
-}
-```
+For XAMPP/Apache:
 
-### 5. Permissions
-```bash
-chmod 755 logs/
-chmod 644 config/database.php
-```
+- Start Apache and MySQL.
+- Enable `mod_rewrite` in `httpd.conf`.
+- Set `AllowOverride All` for the project directory.
+- Point the virtual host/document root to the project, or serve it from `htdocs`.
 
-### 6. Access
-```
+The included `.htaccess` provides routing and denies direct web access to CLI-only/maintenance scripts.
+
+For Linux deployments, ensure the web-server user can write to:
+
+- `logs/`
+- `uploads/leaves/`
+
+Proof files themselves should not be directly downloadable from the web root.
+
+### 5. Access the application
+
+```text
 http://localhost/attendance_monitoring/
 ```
 
-## 🔐 Default Credentials
+Adjust the path to match your local virtual host.
+
+## Default credentials
+
 | Role | Username | Password |
 |------|----------|----------|
 | Admin | `ADMIN001` | `admin123` |
@@ -111,212 +145,230 @@ http://localhost/attendance_monitoring/
 | Student | `2023-0004` | `student123` |
 | Student | `2023-0005` | `student123` |
 
-> ⚠️ **Change all default passwords immediately after first login!**
+Change all default passwords immediately after installation. Students are forced to change their initial password at first login.
 
-## 🌐 Key URLs
+## Key URLs
+
 | Page | URL |
 |------|-----|
 | Login | `/login.php` |
 | Logout | `/logout.php` |
-| Admin Dashboard | `/modules/admin/dashboard.php` |
-| Student Dashboard | `/modules/student/dashboard.php` |
-| Admin Students | `/modules/admin/students.php` |
-| Admin Attendance | `/modules/admin/attendance.php` |
-| Admin QR Codes | `/modules/admin/qr_codes.php` |
-| Admin Geofence | `/modules/admin/geofence.php` |
-| Admin Reports | `/modules/admin/reports.php` |
-| Admin Settings | `/modules/admin/settings.php` |
-| Student Scanner | `/modules/student/attendance.php` |
-| Student Calendar | `/modules/student/calendar.php` |
-| Student Hours | `/modules/student/hours.php` |
+| Notifications | `/notifications.php` |
+| Admin dashboard | `/modules/admin/dashboard.php` |
+| Admin students | `/modules/admin/students.php` |
+| Admin CSV import | `/modules/admin/import_students.php` |
+| Admin attendance | `/modules/admin/attendance.php` |
+| Admin QR codes | `/modules/admin/qr_codes.php` |
+| Admin leave requests | `/modules/admin/leave_requests.php` |
+| Admin holidays & schedule | `/modules/admin/holidays.php` |
+| Admin announcements | `/modules/admin/announcements.php` |
+| Admin activity logs | `/modules/admin/activity_logs.php` |
+| Admin reports | `/modules/admin/reports.php` |
+| Admin settings | `/modules/admin/settings.php` |
+| Student dashboard | `/modules/student/dashboard.php` |
+| Student scanner | `/modules/student/attendance.php` |
+| Student calendar | `/modules/student/calendar.php` |
+| Student hours | `/modules/student/hours.php` |
+| Student leave | `/modules/student/leave.php` |
 
-## 📱 QR Code Workflow
+Clean entry points are also available at `/admin/` and `/student/`.
 
-### Admin Setup
-1. Login as Admin → **QR Codes** → Generate Time In + Time Out codes
-2. Click **"View Full QR"** → Print/Download
-3. Display at entrance (Time In) and exit (Time Out)
+## QR workflow
 
-### Student Usage
-1. Login → **Scan QR Code** page
-2. Click **"Start Scanner"** → Allow Camera + Location
-3. Scan Time In QR → Success toast
-4. Later: Scan Time Out QR
-5. View records in **Calendar** or **Hours**
+1. An admin generates time-in and time-out QR codes and displays them at the relevant locations.
+2. A student opens **Scan QR Code**, allows camera access, and scans the posted code—or enters the code manually.
+3. The application validates the QR type, active state, expiry, and duplicate-action rules.
+4. Time windows determine whether the completed status is `late`, `early_leave`, or `present`.
+5. The student can review the result in the calendar and hours pages.
 
-### System Validation
-- QR type matches (time_in/time_out)
-- QR not expired, active
-- GPS within geofence radius
-- Within allowed time windows
-- No duplicate time_in/time_out
+## Scheduled jobs
 
-## 🗺️ Geofence Setup
-1. Admin → **Geofence** page
-2. Click map or **"My Location"** for coordinates
-3. Set radius (10-5000 meters)
-4. Click **"Activate"**
-5. Test with **"Test Location"** button
+Run the nightly auto-absent job from the server shell or scheduler:
 
-## ⏰ Time Windows (Configurable)
-| Action | Default | Setting Key |
-|--------|---------|-------------|
-| Earliest Time In | 07:00 AM | `time_in_start` |
-| Latest Time In (Late) | 09:00 AM | `time_in_end` |
-| Earliest Time Out | 04:00 PM | `time_out_start` |
-| Latest Time Out | 06:00 PM | `time_out_end` |
+```bash
+php mark_absent.php
+php mark_absent.php 2026-12-15
+```
 
-## 📊 Reports & Export
+Example Linux cron entry for 23:30:
+
+```cron
+30 23 * * * php /path/to/attendance_monitoring/mark_absent.php
+```
+
+Example Windows Task Scheduler program:
+
+```text
+C:\xampp\php\php.exe
+C:\xampp\htdocs\attendance_monitoring\mark_absent.php
+```
+
+These scripts are CLI-only and are blocked for direct browser access.
+
+## Reports
+
 | Report | Description | Export |
 |--------|-------------|--------|
-| **Summary** | Per-student stats (days, hours, progress) | ✅ CSV |
-| **Daily** | Daily attendance counts by status | ✅ CSV |
-| **Hours** | Hours rendered, remaining, progress % | ✅ CSV |
-| **Individual** | Detailed single student history | ✅ CSV |
+| Summary | Per-student attendance and progress totals | CSV |
+| Daily | Daily counts by attendance status | CSV |
+| Hours | Rendered, required, remaining hours, and progress | CSV |
+| Individual | Detailed history for one student | CSV |
 
-## 🗂️ Project Structure
-```
-attendance_monitoring/
-├── admin/index.php              # Admin entry → dashboard
-├── student/index.php            # Student entry → dashboard
-├── index.php                    # Main entry → login
-├── login.php                    # Login page
-├── logout.php                   # Session destroy
-├── change_password.php          # First-login password change
-├── unauthorized.php             # 403 page
-├── setup_db.php                 # One-time DB setup
-├── fix_passwords.php            # Password hash fix utility
-├── .htaccess                    # Security, routing
-├── .gitignore                   # Git exclusions
-├── config/
-│   ├── app.php                  # Core config, helpers, RBAC
-│   └── database.php             # PDO singleton
-├── includes/
-│   ├── navbar.php               # Role-based nav + theme dropdown
-│   └── footer.php               # Footer + global JS (theme, dropdowns)
-├── assets/
-│   ├── css/style.css            # Complete theming system
-│   └── js/                      # login.js, password.js
-├── modules/
-│   ├── admin/
-│   │   ├── dashboard.php        # Stats, recent activity, quick actions
-│   │   ├── students.php         # Student CRUD with modals
-│   │   ├── attendance.php       # Filtered records, pagination
-│   │   ├── qr_codes.php         # Generate/manage/print QR codes
-│   │   ├── geofence.php         # Leaflet map, location test
-│   │   ├── reports.php          # 4 report types + CSV
-│   │   └── settings.php         # System config + admin password
-│   ├── student/
-│   │   ├── dashboard.php        # Progress, today status, QR list
-│   │   ├── attendance.php       # Camera scanner + manual entry
-│   │   ├── calendar.php         # Monthly calendar with badges
-│   │   └── hours.php            # Hours breakdown + history
-│   └── api/
-│       ├── attendance.php       # POST: record attendance (QR+GPS)
-│       ├── geofence.php         # POST: verify location
-│       ├── check_attendance_status.php # POST: today's status
-│       └── get_stats.php        # GET: dashboard stats
-├── sql/
-│   └── schema.sql               # Complete schema + sample data
-└── logs/                        # Error logs
-```
+Excused and holiday states are included in the relevant calendar, attendance, and reporting views.
 
-## 🗄️ Database Schema
+## Database schema
+
+The system uses nine tables:
+
 | Table | Purpose |
 |-------|---------|
-| `users` | Admin + Students (role, status, required_hours, password_changed) |
-| `attendance` | Daily records (time_in, time_out, GPS, rendered_hours, status) |
-| `qr_codes` | Time In/Out codes with expiry |
-| `geofence_settings` | Location config (lat, lng, radius, active) |
-| `system_settings` | Configurable system values |
-| `activity_logs` | Audit trail |
+| `users` | Administrators and students, roles, status, required hours, password-change state |
+| `qr_codes` | Time-in/time-out codes, active state, and expiry |
+| `attendance` | One record per student/date with time-in/out, QR references, rendered hours, and status |
+| `system_settings` | Configurable application values |
+| `activity_logs` | Audit trail for user activity |
+| `leave_requests` | Student leave/excuse requests and review state |
+| `holidays` | Holiday/suspension dates excluded from the OJT schedule |
+| `announcements` | Admin announcements broadcast as notifications |
+| `notifications` | Per-user in-app notifications and read state |
 
-## 🔧 Configuration (System Settings)
+## Configuration
+
+Main settings are stored in `system_settings` and managed in the admin UI where applicable:
+
 | Key | Description | Default |
 |-----|-------------|---------|
-| `default_required_hours` | Default OJT hours for new students | 300 |
-| `time_in_start` | Earliest allowed time-in | 07:00:00 |
-| `time_in_end` | Latest time-in (late threshold) | 09:00:00 |
-| `time_out_start` | Earliest time-out | 16:00:00 |
-| `time_out_end` | Latest time-out | 18:00:00 |
-| `qr_code_expiry_hours` | QR code validity | 24 |
-| `session_timeout` | Session lifetime (seconds) | 3600 |
+| `default_required_hours` | Default OJT hours for new students | `300` |
+| `time_in_start` | Earliest expected time-in | `07:00:00` |
+| `time_in_end` | Late threshold for time-in | `09:00:00` |
+| `time_out_start` | Early-leave threshold for time-out | `16:00:00` |
+| `time_out_end` | Latest expected time-out | `18:00:00` |
+| `qr_code_expiry_hours` | QR validity period in hours | `24` |
+| `session_timeout` | Session lifetime in seconds | `3600` |
+| `ojt_weekdays` | Scheduled weekdays, ISO `1`–`7`, comma-separated | `1,2,3,4,5` |
+| `auto_absent_enabled` | Enable nightly auto-absent marking | `1` |
+| `email_enabled` | Enable email delivery | `0` |
 
-## 🌈 Theme System
-**Available Themes:**
-| Theme | Primary Color | Use Case |
-|-------|--------------|----------|
-| Blue | `#2563eb` | Default/Professional |
-| Green | `#059669` | Nature/Health |
-| Purple | `#7c3aed` | Creative/Education |
-| Red | `#dc2626` | Alerts/Emergency |
-| Orange | `#ea580c` | Energy/Construction |
-| Teal | `#0d9488` | Medical/Tech |
-| Indigo | `#4f46e5` | Corporate |
-| Pink | `#db2777` | Design/Beauty |
-| **Dark** | `#3b82f6` | Low-light/Accessibility |
+Email is disabled by default. If needed, configure the SMTP sender/host/port/username/password/encryption in **System Settings** and use **Test Email** before relying on reminders.
 
-**Features:**
-- Navbar, cards, buttons, tables, forms, modals, login page - all themed
-- Persists via localStorage
-- Works on login page without authentication
+## Theme system
 
-## 🔒 Production Security Checklist
-- [ ] Enable HTTPS (required for GPS)
-- [ ] Change all default passwords
-- [ ] Set strong database password in `config/database.php`
-- [ ] Set `session.cookie_secure = 1` in PHP
-- [ ] Configure `session.cookie_httponly = 1`
-- [ ] Set up automated database backups
-- [ ] Configure error logging (`logs/`)
-- [ ] Set up firewall (restrict DB port)
-- [ ] Keep PHP/MySQL updated
-- [ ] Review `.htaccess` rules
-- [ ] Set proper file permissions (644/755)
-- [ ] Disable `display_errors` in production
-- [ ] Use environment variables for secrets
+The Slate Indigo design system provides three supported choices:
 
-## 🌍 Browser Support
-| Browser | Minimum Version |
-|---------|----------------|
-| Chrome | 80+ |
-| Firefox | 75+ |
-| Safari | 13+ |
-| Edge | 80+ |
-| Mobile Chrome | 80+ |
-| Mobile Safari | 13+ |
+| Theme | Primary color | Notes |
+|-------|---------------|-------|
+| Indigo | `#4f46e5` | Default flagship theme |
+| Emerald | `#059669` | Light emerald accent |
+| Dark | `#818cf8` | Token-based dark mode |
 
-**Requires:** Camera API, Geolocation API, localStorage, ES6+
+- The choice persists in `localStorage` and works before login.
+- Invalid or legacy stored values fall back to Indigo.
+- At `992px` and above, navigation uses a fixed `260px` sidebar and the content is offset accordingly.
+- On smaller screens, navigation uses a top bar and off-canvas menu.
+- Inter is loaded for the interface typography.
 
-## 🧪 Testing Checklist
-- [ ] Admin login/logout
-- [ ] Student login (forced password change)
-- [ ] Admin: Add/edit/deactivate student
-- [ ] Admin: Generate QR codes
-- [ ] Admin: Configure geofence
-- [ ] Admin: Generate all 4 reports + CSV
-- [ ] Student: Camera QR scan (Time In/Out)
-- [ ] Student: Manual QR entry
-- [ ] Student: Calendar view
-- [ ] Student: Hours tracking
-- [ ] Theme switching (all 9 + dark)
-- [ ] Theme persistence (refresh, logout/login)
-- [ ] Responsive design (mobile/tablet/desktop)
+## Security features
 
-## 📝 License
-This project is for educational purposes. Free to use, modify, and distribute.
+- Admin/student role separation with `requireRole()`
+- bcrypt password hashing
+- CSRF tokens on forms
+- PDO prepared statements for database queries
+- Session timeout and regeneration
+- Output escaping and server-side validation
+- Student-scoped attendance-status API checks to prevent students from querying other students' records
+- Leave-proof MIME/size validation, randomized stored filenames, and protected downloads
+- Activity logging
+- CLI-only maintenance/job scripts and `.htaccess` protections
 
-## 🤝 Contributing
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open Pull Request
+## Project structure
 
-## 📞 Support
-For issues, questions, or feature requests, please open a GitHub Issue at:
-https://github.com/Gilbark11/attendance_monitoring/issues
+```text
+attendance_monitoring/
+├── admin/index.php               # Admin entry point
+├── student/index.php             # Student entry point
+├── index.php                     # Main entry point
+├── login.php                     # Login page
+├── logout.php                    # Session logout
+├── change_password.php           # Forced/first-login password change
+├── notifications.php             # Full notifications page
+├── unauthorized.php              # 403 page
+├── setup_db.php                  # CLI-only database setup
+├── mark_absent.php               # CLI-only nightly auto-absent job
+├── check_missed_attendance.php   # CLI-only missed-attendance email job
+├── fix_passwords.php             # CLI-only password-hash utility
+├── .htaccess                     # Routing and access protections
+├── config/
+│   ├── app.php                   # Core helpers, RBAC, settings, notifications
+│   ├── database.example.php      # Database configuration template
+│   ├── database.php              # Local PDO configuration (not tracked)
+│   └── email.php                 # Email/SMTP helpers
+├── includes/
+│   ├── navbar.php                # Sidebar/topbar, badges, notification bell, themes
+│   ├── footer.php                # Footer and global JavaScript
+│   ├── mailer.php                # Mail delivery helpers
+│   └── notifications.php         # Notification helpers
+├── assets/
+│   ├── css/style.css             # Slate Indigo design system
+│   └── js/                       # Login and password utilities
+├── modules/
+│   ├── admin/
+│   │   ├── dashboard.php         # Stats, charts, leaderboard
+│   │   ├── students.php          # Student CRUD
+│   │   ├── import_students.php   # CSV student import
+│   │   ├── attendance.php        # Attendance monitoring/export
+│   │   ├── qr_codes.php          # QR generation and management
+│   │   ├── leave_requests.php    # Leave review
+│   │   ├── download_proof.php    # Protected proof downloads
+│   │   ├── holidays.php          # Holidays and OJT schedule
+│   │   ├── announcements.php     # Broadcast announcements
+│   │   ├── activity_logs.php     # Audit-log viewer/export
+│   │   ├── reports.php           # Reports and CSV export
+│   │   └── settings.php          # System/email configuration
+│   ├── student/
+│   │   ├── dashboard.php         # Progress and today's status
+│   │   ├── attendance.php        # Camera/manual QR scanner
+│   │   ├── calendar.php          # Monthly attendance calendar
+│   │   ├── hours.php             # Hours and session history
+│   │   └── leave.php             # Leave submission/status
+│   └── api/
+│       ├── attendance.php        # QR attendance endpoint
+│       ├── check_attendance_status.php
+│       ├── get_stats.php         # Dashboard statistics endpoint
+│       ├── notifications.php     # Notification actions/list
+│       └── email_test.php        # Settings test-email endpoint
+├── sql/
+│   └── schema.sql                # Complete schema and seed data
+└── uploads/
+    └── leaves/                   # Protected leave proof uploads (files not tracked)
+```
 
----
+## Testing checklist
 
-**Repository:** https://github.com/Gilbark11/attendance_monitoring
+- [ ] Admin login/logout and forced student password change
+- [ ] Admin student CRUD and CSV import
+- [ ] QR generation, camera scan, and manual code entry
+- [ ] Time-in/time-out sequence and duplicate rejection
+- [ ] Late/early-leave classification without blocking attendance
+- [ ] Calendar and hours calculations, including an open session
+- [ ] Leave submission, proof upload, approval, rejection, and excused-day creation
+- [ ] Holiday/schedule settings and CLI auto-absent marking
+- [ ] Announcements and notification read/mark-all flows
+- [ ] Reports and CSV exports
+- PHP syntax check for changed files, for example:
+
+```bash
+php -l config/app.php
+php -l modules/admin/dashboard.php
+```
+
+## Browser support
+
+Use a current Chromium-based browser, Firefox, Safari, or Edge with JavaScript enabled. Camera-based scanning requires browser camera permission and a secure context (`localhost` or HTTPS).
+
+## License
+
+Educational use. Free to use, modify, and distribute for educational purposes.
+
+## Support
+
+Open an issue at https://github.com/Gilbark11/attendance_monitoring/issues.
