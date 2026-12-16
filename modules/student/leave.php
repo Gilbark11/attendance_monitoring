@@ -49,16 +49,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($days > 31) {
                     $error = 'Leave requests may cover at most 31 days. Please file separate requests for longer periods.';
                 } else {
-                    // Overlap check against pending/approved requests
+                    // Overlap check against pending/approved/rejected requests
                     $stmt = $db->prepare("
                         SELECT id FROM leave_requests
-                        WHERE student_id = ? AND status IN ('pending', 'approved')
+                        WHERE student_id = ? AND status IN ('pending', 'approved', 'rejected')
                         AND date_from <= ? AND date_to >= ?
                         LIMIT 1
                     ");
                     $stmt->execute([$studentId, $dateTo, $dateFrom]);
                     if ($stmt->fetch()) {
-                        $error = 'You already have a pending or approved request overlapping these dates.';
+                        $error = 'You already have a pending, approved, or rejected request overlapping these dates. Please cancel the existing request first if you want to submit a new one.';
                     } else {
                         // Optional proof upload
                         $proofPath = null;

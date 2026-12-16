@@ -27,6 +27,7 @@
     --navbar-bg: #0b1220;
     --sidebar-bg: #0b1220;
     --sidebar-width: 260px;
+    --sidebar-collapsed-width: 72px;
     --card-bg: #ffffff;
     --card-bg-rgb: 255, 255, 255;
     --body-bg: #f8fafc;
@@ -399,6 +400,54 @@ h1, h2, h3, h4, h5, h6 {
     color: #e2e8f0;
     z-index: 1045;
     box-shadow: 1px 0 0 rgba(15, 23, 42, 0.08);
+    transition: width 0.25s ease, background 0.2s ease;
+}
+
+.app-sidebar.collapsed {
+    width: var(--sidebar-collapsed-width);
+}
+
+.app-sidebar.collapsed .sidebar-brand-text,
+.app-sidebar.collapsed .sidebar-link span,
+.app-sidebar.collapsed .sidebar-user-meta,
+.app-sidebar.collapsed .theme-switch,
+.app-sidebar.collapsed .sidebar-link-sm span,
+.app-sidebar.collapsed .sidebar-link-sm i:not(.bi-chevron-right),
+.app-sidebar.collapsed .notif-wrap span,
+.app-sidebar.collapsed .notif-badge {
+    display: none;
+}
+
+.app-sidebar.collapsed .sidebar-link {
+    justify-content: center;
+    padding: 0.62rem 0;
+}
+
+.app-sidebar.collapsed .sidebar-link-sm {
+    justify-content: center;
+    padding: 0.5rem 0;
+}
+
+.app-sidebar.collapsed .sidebar-toggle i::before {
+    content: "\f285"; /* bi-chevron-right */
+}
+
+.app-sidebar.collapsed .sidebar-user {
+    justify-content: center;
+    padding: 0.5rem 0;
+}
+
+.app-sidebar.collapsed .sidebar-footer {
+    align-items: center;
+}
+
+.app-sidebar.collapsed .theme-switch {
+    justify-content: center;
+    width: 100%;
+}
+
+.app-sidebar.collapsed .theme-switch .theme-option {
+    padding: 0.35rem;
 }
 
 .sidebar-brand {
@@ -408,10 +457,36 @@ h1, h2, h3, h4, h5, h6 {
     padding: 1.15rem 1.25rem;
     color: #fff;
     text-decoration: none;
+    position: relative;
 }
 
 .sidebar-brand:hover {
     color: #fff;
+}
+
+.sidebar-toggle {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.7);
+    padding: 0.25rem;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+}
+
+.sidebar-toggle:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.sidebar-toggle i {
+    font-size: 1rem;
+    transition: transform 0.25s ease;
 }
 
 .sidebar-brand-icon {
@@ -733,6 +808,14 @@ h1, h2, h3, h4, h5, h6 {
     .main-content,
     .footer {
         margin-left: var(--sidebar-width);
+        transition: margin-left 0.25s ease;
+    }
+    
+    .app-sidebar.collapsed ~ .main-content,
+    .app-sidebar.collapsed ~ .footer,
+    body.sidebar-collapsed .main-content,
+    body.sidebar-collapsed .footer {
+        margin-left: var(--sidebar-collapsed-width);
     }
 }
 

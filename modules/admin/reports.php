@@ -16,6 +16,7 @@ $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
 $dateTo = $_GET['date_to'] ?? date('Y-m-t');
 $studentId = intval($_GET['student_id'] ?? 0);
 $export = isset($_GET['export']);
+$exportFormat = $_GET['format'] ?? 'csv';
 
 // Get students for filter
 $stmt = $db->query("SELECT id, student_id, first_name, last_name FROM users WHERE role = 'student' AND status = 'active' ORDER BY first_name");
@@ -134,6 +135,65 @@ switch ($reportType) {
 
 // Handle CSV export
 if ($export) {
+    if ($exportFormat === 'pdf') {
+        // PDF Export using TCPDF or similar - for now generate HTML that can be printed to PDF
+        header('Content-Type: text/html; charset=utf-8');
+        $html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' . htmlspecialchars($reportTitle) . '</title>
+        <style>
+            body { font-family: Arial, sans-serif; margin: 20px; }
+            h1 { color: #4f46e5; border-bottom: 2px solid #4f46e5; padding-bottom: 10px; }
+            .meta { color: #666; margin-bottom: 20px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 11px; }
+            th { background: #4f46e5; color: white; }
+            tr:nth-child(even) { background: #f9f9f9; }
+            .badge { padding: 2px 6px; border-radius: 3px; font-size: 10px; }
+            .bg-success { background: #059669; color: white; }
+            .bg-danger { background: #dc2626; color: white; }
+            .bg-warning { background: #d97706; color: white; }
+            .bg-info { background: #0284c7; color: white; }
+            .bg-secondary { background: #64748b; color: white; }
+            .badge-status-excused { background: #7c3aed; color: white; }
+            .progress { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+            .progress-bar { height: 100%; }
+            @media print { body { margin: 0; } .no-print { display: none; } }
+        </style></head><body>
+        <div class="no-print" style="text-align:center; margin-bottom:20px; padding:10px; background:#f1f5f9; border-radius:4px;">
+            <button onclick="window.print()" style="padding:10px 20px; background:#4f46e5; color:white; border:none; border-radius:4px; cursor:pointer;">Print / Save as PDF</button>
+        </div>
+        <h1>' . htmlspecialchars($reportTitle) . '</h1>
+        <div class="meta">Generated: ' . date('M d, Y h:i A') . ' | Period: ' . date('M d, Y', strtotime($dateFrom)) . ' - ' . date('M d, Y', strtotime($dateTo)) . ($studentId > 0 ? ' | Student Filter Applied' : '') . '</div>';
+        
+        if ($reportType === 'summary') {
+            $html .= '<table><thead><tr><th>Student ID</th><th>Name</th><th>Required Hrs</th><th>Total Days</th><th>Completed</th><th>Incomplete</th><th>Absent</th><th>Excused</th><th>Late</th><th>Early Leave</th><th>Total Hours</th><th>Progress</th></tr></thead><tbody>';
+            foreach ($reportData as $row) {
+                $progress = $row['required_hours'] > 0 ? round(($row['total_hours'] / $row['required_hours']) * 100, 1) : 0;
+                $progressClass = $progress >= 100 ? 'bg-success' : ($progress >= 75 ? 'bg-primary' : ($progress >= 50 ? 'bg-warning' : 'bg-danger'));
+                $html .= '<tr><td>' . htmlspecialchars($row['student_id']) . '</td><td>' . htmlspecialchars($row['first_name'] . ' ' . $row['last_name']) . '</td><td>' . number_format($row['required_hours'], 1) . '</td><td>' . $row['total_days'] . '</td><td><span class="badge bg-success">' . $row['completed_days'] . '</span></td><td><span class="badge bg-warning">' . $row['incomplete_days'] . '</span></td><td><span class="badge bg-danger">' . $row['absent_days'] . '</span></td><td><span class="badge badge-status-excused">' . $row['excused_days'] . '</span></td><td><span class="badge bg-info">' . $row['late_days'] . '</span></td><td><span class="badge bg-secondary">' . $row['early_leave_days'] . '</span></td><td>' . number_format($row['total_hours'], 1) . '</td><td><div class="progress"><div class="progress-bar ' . $progressClass . '" style="width: ' . min(100, $progress) . '%"></div></div> ' . $progress . '%</td></tr>';
+            }
+            $html .= '</tbody></table>';
+        } elseif ($reportType === 'daily') {
+            $html .= '<table><thead><tr><th>Date</th><th>Total Records</th><th>Completed</th><th>Incomplete</th><th>Absent</th><th>Excused</th><th>Late</th><th>Early Leave</th><th>Total Hours</th></tr></thead><tbody>';
+            foreach ($reportData as $row) {
+                $html .= '<tr><td>' . date('M d, Y', strtotime($row['date'])) . '</td><td>' . $row['total_records'] . '</td><td><span class="badge bg-success">' . $row['completed'] . '</span></td><td><span class="badge bg-warning">' . $row['incomplete'] . '</span></td><td><span class="badge bg-danger">' . $row['absent'] . '</span></td><td><span class="badge badge-status-excused">' . $row['excused'] . '</span></td><td><span class="badge bg-info">' . $row['late'] . '</span></td><td><span class="badge bg-secondary">' . $row['early_leave'] . '</span></td><td>' . number_format($row['total_hours'], 1) . '</td></tr>';
+            }
+            $html .= '</tbody></table>';
+        } elseif ($reportType === 'hours') {
+            $html .= '<table><thead><tr><th>Student ID</th><th>Name</th><th>Required Hrs</th><th>Total Hrs</th><th>Remaining Hrs</th><th>Progress</th><th>Completed Sessions</th><th>Incomplete Sessions</th></tr></thead><tbody>';
+            foreach ($reportData as $row) {
+                $remaining = max(0, $row['required_hours'] - $row['total_hours']);
+                $progress = $row['required_hours'] > 0 ? round(($row['total_hours'] / $row['required_hours']) * 100, 1) : 0;
+                $progressClass = $progress >= 100 ? 'bg-success' : ($progress >= 75 ? 'bg-primary' : ($progress >= 50 ? 'bg-warning' : 'bg-danger'));
+                $html .= '<tr><td>' . htmlspecialchars($row['student_id']) . '</td><td>' . htmlspecialchars($row['first_name'] . ' ' . $row['last_name']) . '</td><td>' . number_format($row['required_hours'], 1) . '</td><td>' . number_format($row['total_hours'], 1) . '</td><td class="' . ($remaining <= 0 ? 'text-success' : 'text-danger') . '">' . number_format($remaining, 1) . '</td><td><div class="progress"><div class="progress-bar ' . $progressClass . '" style="width: ' . min(100, $progress) . '%"></div></div> ' . $progress . '%</td><td>' . $row['completed_sessions'] . '</td><td>' . $row['incomplete_sessions'] . '</td></tr>';
+            }
+            $html .= '</tbody></table>';
+        }
+        
+        $html .= '</body></html>';
+        echo $html;
+        exit;
+    }
+    
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $reportType . '_report_' . date('Y-m-d') . '.csv"');
     
@@ -271,9 +331,14 @@ $csrfToken = generateCSRFToken();
                         <div class="col-md-3">
                             <div class="d-flex gap-2">
                                 <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Generate</button>
-                                <a href="?type=<?php echo $reportType; ?>&date_from=<?php echo $dateFrom; ?>&date_to=<?php echo $dateTo; ?><?php echo $studentId ? '&student_id=' . $studentId : ''; ?>&export=1" class="btn btn-success">
-                                    <i class="bi bi-download"></i>
-                                </a>
+                                <div class="btn-group">
+                                    <a href="?type=<?php echo $reportType; ?>&date_from=<?php echo $dateFrom; ?>&date_to=<?php echo $dateTo; ?><?php echo $studentId ? '&student_id=' . $studentId : ''; ?>&export=1&format=csv" class="btn btn-success" title="Download CSV">
+                                        <i class="bi bi-file-earmark-spreadsheet"></i>
+                                    </a>
+                                    <a href="?type=<?php echo $reportType; ?>&date_from=<?php echo $dateFrom; ?>&date_to=<?php echo $dateTo; ?><?php echo $studentId ? '&student_id=' . $studentId : ''; ?>&export=1&format=pdf" class="btn btn-outline-success" title="Open Printable PDF">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                </div>
                             </div>
                         </div>
                     </form>

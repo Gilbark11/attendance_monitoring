@@ -14,7 +14,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Application constants
 define('APP_NAME', 'OJT Attendance Monitoring System');
-define('APP_VERSION', '1.1.0');
+define('APP_VERSION', '1.1.1');
 define('BASE_URL', 'http://localhost/attendance_monitoring/');
 define('ASSETS_URL', BASE_URL . 'assets/');
 
@@ -32,6 +32,8 @@ define('PASSWORD_HASH_ALGO', PASSWORD_BCRYPT);
 define('PASSWORD_HASH_COST', 10);
 define('CSRF_TOKEN_NAME', 'csrf_token');
 define('SESSION_TIMEOUT', 3600); // 1 hour
+define('ENCRYPTION_KEY', 'a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456'); // 32 bytes for AES-256
+define('ENCRYPTION_IV', 'abcdef1234567890'); // 16 bytes for AES
 
 // Pagination
 define('DEFAULT_PAGE_SIZE', 20);

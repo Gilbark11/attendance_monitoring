@@ -161,6 +161,57 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     });
+    
+    // Sidebar toggle
+    const sidebar = document.getElementById('appSidebar');
+    const sidebarToggle = document.querySelector('.sidebar-toggle');
+    
+    function applySidebarState(collapsed) {
+        if (!sidebar) return;
+        if (collapsed) {
+            sidebar.classList.add('collapsed');
+            document.body.classList.add('sidebar-collapsed');
+            if (sidebarToggle) sidebarToggle.setAttribute('aria-label', 'Expand sidebar');
+            if (sidebarToggle) sidebarToggle.title = 'Expand sidebar';
+        } else {
+            sidebar.classList.remove('collapsed');
+            document.body.classList.remove('sidebar-collapsed');
+            if (sidebarToggle) sidebarToggle.setAttribute('aria-label', 'Collapse sidebar');
+            if (sidebarToggle) sidebarToggle.title = 'Collapse sidebar';
+        }
+        localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0');
+    }
+    
+    // Load saved sidebar state
+    const savedSidebarState = localStorage.getItem('sidebarCollapsed');
+    if (savedSidebarState !== null) {
+        applySidebarState(savedSidebarState === '1');
+    }
+    
+    // Toggle handler
+    if (sidebarToggle && sidebar) {
+        sidebarToggle.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const isCollapsed = sidebar.classList.contains('collapsed');
+            applySidebarState(!isCollapsed);
+        });
+    }
+    
+    // Handle window resize for responsive behavior
+    window.addEventListener('resize', function() {
+        if (window.innerWidth < 992) {
+            // On mobile, sidebar is offcanvas, not collapsed
+            if (sidebar) sidebar.classList.remove('collapsed');
+            document.body.classList.remove('sidebar-collapsed');
+        } else {
+            // Restore desktop state
+            const savedState = localStorage.getItem('sidebarCollapsed');
+            if (savedState !== null) {
+                applySidebarState(savedState === '1');
+            }
+        }
+    });
 });
 </script>
 

@@ -28,6 +28,7 @@ if ($isAdmin) {
     $navLinks = [
         ['label' => 'Dashboard', 'url' => BASE_URL . 'modules/admin/dashboard.php', 'icon' => 'bi-speedometer2', 'page' => 'dashboard.php'],
         ['label' => 'Students', 'url' => BASE_URL . 'modules/admin/students.php', 'icon' => 'bi-people', 'page' => 'students.php'],
+        ['label' => 'Import Students', 'url' => BASE_URL . 'modules/admin/import_students.php', 'icon' => 'bi-upload', 'page' => 'import_students.php'],
         ['label' => 'Attendance', 'url' => BASE_URL . 'modules/admin/attendance.php', 'icon' => 'bi-calendar-check', 'page' => 'attendance.php'],
         ['label' => 'Leave Requests', 'url' => BASE_URL . 'modules/admin/leave_requests.php', 'icon' => 'bi-calendar-x', 'page' => 'leave_requests.php', 'badge' => $pendingLeaveCount],
         ['label' => 'QR Codes', 'url' => BASE_URL . 'modules/admin/qr_codes.php', 'icon' => 'bi-qr-code', 'page' => 'qr_codes.php'],
@@ -105,13 +106,16 @@ $renderSidebarFooter = function () use ($currentUser, $isAdmin) {
 };
 ?>
 <!-- Desktop sidebar -->
-<aside class="app-sidebar d-none d-lg-flex flex-column">
+<aside class="app-sidebar d-none d-lg-flex flex-column" id="appSidebar">
     <a class="sidebar-brand" href="<?php echo $dashboardUrl; ?>" title="<?php echo APP_NAME; ?>">
         <span class="sidebar-brand-icon"><i class="bi bi-qr-code-scan"></i></span>
         <span class="sidebar-brand-text">
             <span class="sidebar-brand-name">OJT Attendance</span>
             <span class="sidebar-brand-sub">Monitoring System</span>
         </span>
+        <button class="sidebar-toggle ms-auto" type="button" aria-label="Toggle sidebar" title="Collapse sidebar">
+            <i class="bi bi-chevron-left"></i>
+        </button>
     </a>
     <nav class="sidebar-nav" aria-label="Primary">
         <?php $renderNavLinks(); ?>

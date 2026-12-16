@@ -195,13 +195,40 @@ $stmt = $db->prepare("
     LEFT JOIN attendance a ON a.student_id = u.id AND a.time_in IS NOT NULL AND a.time_out IS NOT NULL
     WHERE $whereClause
     GROUP BY u.id
-    ORDER BY u.created_at DESC
+    ORDER BY u.student_id DESC
     LIMIT $perPage OFFSET $offset
 ");
 $stmt->execute($params);
 $students = $stmt->fetchAll();
 
 $csrfToken = generateCSRFToken();
+
+/**
+ * Generate next student ID in sequence (e.g., 2023-0001, 2023-0002)
+ */
+function getNextStudentId($db) {
+    $year = date('Y');
+    $prefix = $year . '-';
+    $stmt = $db->prepare("
+        SELECT student_id FROM users 
+        WHERE student_id LIKE ? 
+        ORDER BY student_id DESC 
+        LIMIT 1
+    ");
+    $stmt->execute([$prefix . '%']);
+    $lastId = $stmt->fetchColumn();
+    
+    if ($lastId) {
+        $num = (int)substr($lastId, strlen($prefix));
+        $nextNum = $num + 1;
+    } else {
+        $nextNum = 1;
+    }
+    
+    return $prefix . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
+}
+
+$nextStudentId = getNextStudentId($db);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -599,7 +626,8 @@ $csrfToken = generateCSRFToken();
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label">Student ID <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" name="student_id" required placeholder="e.g., 2023-0006">
+                                <input type="text" class="form-control" name="student_id" value="<?php echo $nextStudentId; ?>" readonly>
+                                <div class="form-text">Auto-generated based on latest student ID</div>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Required Hours</label>

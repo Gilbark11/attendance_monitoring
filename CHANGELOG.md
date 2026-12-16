@@ -5,12 +5,32 @@ All notable changes to the OJT Attendance Monitoring System will be documented i
 ## [Unreleased]
 
 ### Planned
-
 - REST API with token authentication
 - Multi-language support
 - Offline PWA support
 - Biometric attendance option
 - Additional Tier 2/Tier 3 automation and analytics
+
+## [1.1.1] - 2026-12-16
+
+### Added
+- **Admin Settings page** with four tabs: Attendance (windows, QR expiry, weekdays, auto-absent, timezone), Email (SMTP config, test email, missed attendance reminders), Security (password policy, login attempts, lockout), Maintenance (manual auto-absent run, database stats)
+- **PDF export for reports** — printable HTML output for Summary, Daily, and Hours reports with "Print / Save as PDF" button
+- **Collapsible sidebar** with toggle button, localStorage persistence (72px collapsed / 260px expanded)
+- **Auto-generate Student ID** — sequential format (e.g., 2023-0001, 2023-0002) based on latest existing ID for current year
+- **Student list sorting** — newest Student ID first (descending)
+- **Leave rejection modal** — required rejection note in a popup modal instead of inline input
+- **AES-256 encryption** for stored SMTP passwords using `ENCRYPTION_KEY` and `ENCRYPTION_IV` constants
+
+### Changed
+- Students list now orders by `student_id DESC` so newest accounts appear at top
+- Leave request overlap check now includes `rejected` status to prevent resubmission loops
+- Reject button in leave requests opens a modal with required note field
+- Updated encryption constants in config/app.php
+
+### Fixed
+- Email settings now use correct database keys matching config/email.php
+- Settings page encrypts SMTP password before storage, decrypts for masked display
 
 ## [1.1.0] - 2026-12-16
 

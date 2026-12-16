@@ -89,8 +89,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         . ($updated ? ", $updated updated" : "")
                         . ($skipped ? ", $skipped day(s) kept as attended" : "") . ".";
                 } else {
+                    $reviewNote = trim($reviewNote);
+                    if ($reviewNote === '') {
+                        throw new Exception('Rejection note is required.');
+                    }
                     $db->prepare("UPDATE leave_requests SET status = 'rejected', reviewed_by = ?, review_note = ? WHERE id = ?")
-                       ->execute([$_SESSION['user_id'], $reviewNote ?: null, $requestId]);
+                       ->execute([$_SESSION['user_id'], $reviewNote, $requestId]);
                     $db->commit();
 
                     logActivity('leave_rejected', "Rejected leave request #$requestId", $req['student_id']);
@@ -285,16 +289,44 @@ $tabs = [
                                                     <form method="POST" class="d-flex gap-1">
                                                         <input type="hidden" name="<?php echo CSRF_TOKEN_NAME; ?>" value="<?php echo $csrfToken; ?>">
                                                         <input type="hidden" name="request_id" value="<?php echo $req['id']; ?>">
-                                                        <input type="text" class="form-control form-control-sm" name="review_note" maxlength="250" placeholder="Note (optional)">
                                                         <button type="submit" name="form_action" value="approve_leave" class="btn btn-sm btn-success text-nowrap"
                                                                 onclick="return confirm('Approve this request? Matching days will be marked Excused.');">
                                                             <i class="bi bi-check-lg"></i> Approve
                                                         </button>
-                                                        <button type="submit" name="form_action" value="reject_leave" class="btn btn-sm btn-outline-danger text-nowrap"
-                                                                onclick="return confirm('Reject this request?');">
+                                                        <button type="button" class="btn btn-sm btn-outline-danger text-nowrap" data-bs-toggle="modal" data-bs-target="#rejectModal<?php echo $req['id']; ?>">
                                                             <i class="bi bi-x-lg"></i> Reject
                                                         </button>
                                                     </form>
+
+                                                    <!-- Reject Modal -->
+                                                    <div class="modal fade" id="rejectModal<?php echo $req['id']; ?>" tabindex="-1" aria-hidden="true">
+                                                        <div class="modal-dialog modal-dialog-centered">
+                                                            <div class="modal-content">
+                                                                <form method="POST">
+                                                                    <input type="hidden" name="<?php echo CSRF_TOKEN_NAME; ?>" value="<?php echo $csrfToken; ?>">
+                                                                    <input type="hidden" name="form_action" value="reject_leave">
+                                                                    <input type="hidden" name="request_id" value="<?php echo $req['id']; ?>">
+                                                                    <div class="modal-header bg-danger text-white">
+                                                                        <h5 class="modal-title"><i class="bi bi-x-circle me-2"></i>Reject Leave Request</h5>
+                                                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                                    </div>
+                                                                    <div class="modal-body">
+                                                                        <p class="mb-3">Reject request for <strong><?php echo htmlspecialchars($req['first_name'] . ' ' . $req['last_name']); ?></strong> (<?php echo htmlspecialchars($req['sid']); ?>)?</p>
+                                                                        <p class="text-muted small mb-3"><?php echo date('M d, Y', strtotime($req['date_from'])); ?> – <?php echo date('M d, Y', strtotime($req['date_to'])); ?> · <?php echo htmlspecialchars($categories[$req['category']] ?? $req['category']); ?></p>
+                                                                        <div class="mb-3">
+                                                                            <label class="form-label">Rejection Note <span class="text-danger">*</span></label>
+                                                                            <textarea class="form-control" name="review_note" rows="3" required maxlength="250" placeholder="Enter reason for rejection..."></textarea>
+                                                                            <div class="form-text">Required. This will be sent to the student.</div>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="modal-footer">
+                                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                                        <button type="submit" class="btn btn-danger"><i class="bi bi-x-lg me-1"></i>Confirm Reject</button>
+                                                                    </div>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                 <?php else: ?>
                                                     <span class="text-muted small">Reviewed</span>
                                                 <?php endif; ?>
