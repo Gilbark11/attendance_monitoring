@@ -643,6 +643,7 @@ body {
 .badge-status-incomplete { background-color: #fef3c7; color: #92400e; }
 .badge-status-late { background-color: #ffedd5; color: #9a3412; }
 .badge-status-early_leave { background-color: #e0e7ff; color: #3730a3; }
+.badge-status-excused { background-color: #ede9fe; color: #5b21b6; }
 
 /* Forms */
 .form-label {
@@ -829,6 +830,11 @@ body {
 .calendar-day.incomplete {
     background: #fef3c7;
     border-color: var(--warning-color);
+}
+
+.calendar-day.excused {
+    background: #ede9fe;
+    border-color: #7c3aed;
 }
 
 .calendar-day .day-number {

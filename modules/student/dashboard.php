@@ -183,6 +183,9 @@ $csrfToken = generateCSRFToken();
                                 <a href="<?php echo BASE_URL; ?>modules/student/hours.php" class="btn btn-outline-success">
                                     <i class="bi bi-clock-history me-2"></i>My Hours Detail
                                 </a>
+                                <a href="<?php echo BASE_URL; ?>modules/student/leave.php" class="btn btn-outline-info">
+                                    <i class="bi bi-calendar-x me-2"></i>File Leave Request
+                                </a>
                             </div>
                         </div>
                     </div>

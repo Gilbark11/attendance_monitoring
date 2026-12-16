@@ -35,3 +35,7 @@ Thumbs.db
 
 # Cache
 .cache/
+
+# Uploaded proof files (keep the protective .htaccess)
+uploads/leaves/*
+!uploads/leaves/.htaccess

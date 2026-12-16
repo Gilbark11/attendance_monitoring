@@ -8,6 +8,16 @@ $currentUser = getCurrentUser();
 $isAdmin = hasRole('admin');
 $isStudent = hasRole('student');
 $currentPage = basename($_SERVER['PHP_SELF']);
+
+// Pending leave requests badge (admin only)
+$pendingLeaveCount = 0;
+if ($isAdmin) {
+    try {
+        $pendingLeaveCount = (int)getDB()->query("SELECT COUNT(*) FROM leave_requests WHERE status = 'pending'")->fetchColumn();
+    } catch (Exception $e) {
+        $pendingLeaveCount = 0;
+    }
+}
 ?>
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
     <div class="container">
@@ -39,6 +49,15 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                         <a class="nav-link <?php echo $currentPage === 'attendance.php' ? 'active' : ''; ?>" 
                            href="<?php echo BASE_URL; ?>modules/admin/attendance.php">
                             <i class="bi bi-calendar-check me-1"></i>Attendance
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <?php echo $currentPage === 'leave_requests.php' ? 'active' : ''; ?>"
+                           href="<?php echo BASE_URL; ?>modules/admin/leave_requests.php">
+                            <i class="bi bi-calendar-x me-1"></i>Leave Requests
+                            <?php if ($pendingLeaveCount > 0): ?>
+                                <span class="badge bg-danger rounded-pill"><?php echo $pendingLeaveCount; ?></span>
+                            <?php endif; ?>
                         </a>
                     </li>
                     <li class="nav-item">
@@ -88,6 +107,12 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                         <a class="nav-link <?php echo $currentPage === 'hours.php' ? 'active' : ''; ?>" 
                            href="<?php echo BASE_URL; ?>modules/student/hours.php">
                             <i class="bi bi-clock-history me-1"></i>My Hours
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <?php echo $currentPage === 'leave.php' ? 'active' : ''; ?>"
+                           href="<?php echo BASE_URL; ?>modules/student/leave.php">
+                            <i class="bi bi-calendar-x me-1"></i>Leave Requests
                         </a>
                     </li>
                 <?php endif; ?>

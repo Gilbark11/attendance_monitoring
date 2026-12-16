@@ -45,7 +45,8 @@ switch ($reportType) {
                 COUNT(`a`.`id`) as `total_days`,
                 SUM(CASE WHEN `a`.`time_in` IS NOT NULL AND `a`.`time_out` IS NOT NULL THEN 1 ELSE 0 END) as `completed_days`,
                 SUM(CASE WHEN `a`.`time_in` IS NOT NULL AND `a`.`time_out` IS NULL THEN 1 ELSE 0 END) as `incomplete_days`,
-                SUM(CASE WHEN `a`.`time_in` IS NULL AND `a`.`time_out` IS NULL THEN 1 ELSE 0 END) as `absent_days`,
+                SUM(CASE WHEN `a`.`time_in` IS NULL AND `a`.`time_out` IS NULL AND COALESCE(`a`.`status`, '') <> 'excused' THEN 1 ELSE 0 END) as `absent_days`,
+                SUM(CASE WHEN `a`.`status` = 'excused' THEN 1 ELSE 0 END) as `excused_days`,
                 SUM(CASE WHEN `a`.`status` = 'late' THEN 1 ELSE 0 END) as `late_days`,
                 SUM(CASE WHEN `a`.`status` = 'early_leave' THEN 1 ELSE 0 END) as `early_leave_days`,
                 COALESCE(SUM(`a`.`rendered_hours`), 0) as `total_hours`
@@ -72,7 +73,8 @@ switch ($reportType) {
                 COUNT(*) as `total_records`,
                 SUM(CASE WHEN `a`.`time_in` IS NOT NULL AND `a`.`time_out` IS NOT NULL THEN 1 ELSE 0 END) as `completed`,
                 SUM(CASE WHEN `a`.`time_in` IS NOT NULL AND `a`.`time_out` IS NULL THEN 1 ELSE 0 END) as `incomplete`,
-                SUM(CASE WHEN `a`.`time_in` IS NULL AND `a`.`time_out` IS NULL THEN 1 ELSE 0 END) as `absent`,
+                SUM(CASE WHEN `a`.`time_in` IS NULL AND `a`.`time_out` IS NULL AND COALESCE(`a`.`status`, '') <> 'excused' THEN 1 ELSE 0 END) as `absent`,
+                SUM(CASE WHEN `a`.`status` = 'excused' THEN 1 ELSE 0 END) as `excused`,
                 SUM(CASE WHEN `a`.`status` = 'late' THEN 1 ELSE 0 END) as `late`,
                 SUM(CASE WHEN `a`.`status` = 'early_leave' THEN 1 ELSE 0 END) as `early_leave`,
                 COALESCE(SUM(`a`.`rendered_hours`), 0) as `total_hours`
@@ -138,7 +140,7 @@ if ($export) {
     $output = fopen('php://output', 'w');
     
     if ($reportType === 'summary') {
-        fputcsv($output, ['Student ID', 'Name', 'Required Hours', 'Total Days', 'Completed', 'Incomplete', 'Absent', 'Late', 'Early Leave', 'Total Hours', 'Progress %']);
+        fputcsv($output, ['Student ID', 'Name', 'Required Hours', 'Total Days', 'Completed', 'Incomplete', 'Absent', 'Excused', 'Late', 'Early Leave', 'Total Hours', 'Progress %']);
         foreach ($reportData as $row) {
             $progress = $row['required_hours'] > 0 ? round(($row['total_hours'] / $row['required_hours']) * 100, 1) : 0;
             fputcsv($output, [
@@ -149,6 +151,7 @@ if ($export) {
                 $row['completed_days'],
                 $row['incomplete_days'],
                 $row['absent_days'],
+                $row['excused_days'],
                 $row['late_days'],
                 $row['early_leave_days'],
                 $row['total_hours'],
@@ -156,7 +159,7 @@ if ($export) {
             ]);
         }
         } elseif ($reportType === 'daily') {
-        fputcsv($output, ['Date', 'Total Records', 'Completed', 'Incomplete', 'Absent', 'Late', 'Early Leave', 'Total Hours']);
+        fputcsv($output, ['Date', 'Total Records', 'Completed', 'Incomplete', 'Absent', 'Excused', 'Late', 'Early Leave', 'Total Hours']);
         foreach ($reportData as $row) {
             fputcsv($output, [
                 $row['date'],
@@ -164,6 +167,7 @@ if ($export) {
                 $row['completed'],
                 $row['incomplete'],
                 $row['absent'],
+                $row['excused'],
                 $row['late'],
                 $row['early_leave'],
                 $row['total_hours']
@@ -297,6 +301,7 @@ $csrfToken = generateCSRFToken();
                                                 <th>Present</th>
                                                 <th>Incomplete</th>
                                                 <th>Absent</th>
+                                                <th>Excused</th>
                                                 <th>Late</th>
                                                 <th>Early Leave</th>
                                                 <th>Total Hours</th>
@@ -318,6 +323,7 @@ $csrfToken = generateCSRFToken();
                                                     <td><span class="badge bg-success"><?php echo $row['completed_days']; ?></span></td>
                                                     <td><span class="badge bg-warning"><?php echo $row['incomplete_days']; ?></span></td>
                                                     <td><span class="badge bg-danger"><?php echo $row['absent_days']; ?></span></td>
+                                                    <td><span class="badge badge-status-excused"><?php echo $row['excused_days']; ?></span></td>
                                                     <td><span class="badge bg-info"><?php echo $row['late_days']; ?></span></td>
                                                     <td><span class="badge bg-secondary"><?php echo $row['early_leave_days']; ?></span></td>
                                                     <td><?php echo number_format($row['total_hours'], 1); ?></td>
@@ -363,6 +369,7 @@ $csrfToken = generateCSRFToken();
                                                  <th>Completed</th>
                                                  <th>Incomplete</th>
                                                  <th>Absent</th>
+                                                 <th>Excused</th>
                                                  <th>Late</th>
                                                  <th>Early Leave</th>
                                                  <th>Total Hours</th>
@@ -376,6 +383,7 @@ $csrfToken = generateCSRFToken();
                                                      <td><span class="badge bg-success"><?php echo $row['completed']; ?></span></td>
                                                      <td><span class="badge bg-warning"><?php echo $row['incomplete']; ?></span></td>
                                                      <td><span class="badge bg-danger"><?php echo $row['absent']; ?></span></td>
+                                                     <td><span class="badge badge-status-excused"><?php echo $row['excused']; ?></span></td>
                                                      <td><span class="badge bg-info"><?php echo $row['late']; ?></span></td>
                                                      <td><span class="badge bg-secondary"><?php echo $row['early_leave']; ?></span></td>
                                                      <td><?php echo number_format($row['total_hours'], 1); ?></td>

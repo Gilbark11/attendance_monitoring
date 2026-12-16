@@ -41,7 +41,7 @@ if ($dateTo) {
     $params[] = $dateTo;
 }
 
-if ($statusFilter && in_array($statusFilter, ['present', 'absent', 'incomplete', 'late', 'early_leave'])) {
+if ($statusFilter && in_array($statusFilter, ['present', 'absent', 'incomplete', 'late', 'early_leave', 'excused'])) {
     $whereConditions[] = "a.status = ?";
     $params[] = $statusFilter;
 }
@@ -87,6 +87,7 @@ $stmt = $db->prepare("
         COALESCE(SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END), 0) as present,
         COALESCE(SUM(CASE WHEN a.status = 'incomplete' THEN 1 ELSE 0 END), 0) as incomplete,
         COALESCE(SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END), 0) as absent,
+        COALESCE(SUM(CASE WHEN a.status = 'excused' THEN 1 ELSE 0 END), 0) as excused,
         COALESCE(SUM(a.rendered_hours), 0) as total_hours
     FROM attendance a
     JOIN users u ON a.student_id = u.id
@@ -152,6 +153,12 @@ $csrfToken = generateCSRFToken();
                     </div>
                 </div>
                 <div class="col-xl-2 col-md-4 col-6">
+                    <div class="stat-card" style="border-top: 3px solid #7c3aed;">
+                        <div class="stat-label">Excused</div>
+                        <div class="stat-value" style="color: #5b21b6;"><?php echo number_format($summary['excused']); ?></div>
+                    </div>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
                     <div class="stat-card info">
                         <div class="stat-label">Total Hours</div>
                         <div class="stat-value"><?php echo number_format($summary['total_hours'], 1); ?></div>
@@ -190,6 +197,7 @@ $csrfToken = generateCSRFToken();
                                 <option value="present" <?php echo $statusFilter === 'present' ? 'selected' : ''; ?>>Present</option>
                                 <option value="incomplete" <?php echo $statusFilter === 'incomplete' ? 'selected' : ''; ?>>Incomplete</option>
                                 <option value="absent" <?php echo $statusFilter === 'absent' ? 'selected' : ''; ?>>Absent</option>
+                                <option value="excused" <?php echo $statusFilter === 'excused' ? 'selected' : ''; ?>>Excused</option>
                                 <option value="late" <?php echo $statusFilter === 'late' ? 'selected' : ''; ?>>Late</option>
                                 <option value="early_leave" <?php echo $statusFilter === 'early_leave' ? 'selected' : ''; ?>>Early Leave</option>
                             </select>

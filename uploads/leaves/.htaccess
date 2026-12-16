@@ -1,0 +1,7 @@
+# Proof files are served only through the admin download endpoint.
+# Direct web access to this directory is denied.
+Require all denied
+
+<FilesMatch "\.(php|phtml|phar|cgi|pl|asp|aspx|shtml)$">
+    Require all denied
+</FilesMatch>

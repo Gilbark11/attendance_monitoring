@@ -45,6 +45,7 @@ $stmt = $db->prepare("
         SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent,
         SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late,
         SUM(CASE WHEN status = 'early_leave' THEN 1 ELSE 0 END) as early_leave,
+        SUM(CASE WHEN status = 'excused' THEN 1 ELSE 0 END) as excused,
         COALESCE(SUM(rendered_hours), 0) as total_hours
     FROM attendance 
     WHERE student_id = ? AND date BETWEEN ? AND ?
@@ -114,6 +115,12 @@ $csrfToken = generateCSRFToken();
                     <div class="stat-card danger">
                         <div class="stat-label">Absent</div>
                         <div class="stat-value"><?php echo $monthStats['absent']; ?></div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="stat-card" style="border-top: 3px solid #7c3aed;">
+                        <div class="stat-label">Excused</div>
+                        <div class="stat-value" style="color: #5b21b6;"><?php echo $monthStats['excused'] ?? 0; ?></div>
                     </div>
                 </div>
                 <div class="col-md-2">
@@ -235,6 +242,7 @@ $csrfToken = generateCSRFToken();
                         <span class="badge badge-status-absent"><i class="bi bi-circle-fill me-1"></i>Absent</span>
                         <span class="badge badge-status-late"><i class="bi bi-circle-fill me-1"></i>Late</span>
                         <span class="badge badge-status-early_leave"><i class="bi bi-circle-fill me-1"></i>Early Leave</span>
+                        <span class="badge badge-status-excused"><i class="bi bi-circle-fill me-1"></i>Excused</span>
                         <span class="badge bg-primary"><i class="bi bi-circle-fill me-1"></i>Today</span>
                     </div>
                 </div>
