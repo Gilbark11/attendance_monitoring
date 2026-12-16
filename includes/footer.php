@@ -4,7 +4,7 @@
  * OJT Attendance Monitoring System
  */
 ?>
-<footer class="footer mt-auto py-3 bg-light border-top">
+<footer class="footer mt-auto py-3 border-top">
     <div class="container">
         <div class="row">
             <div class="col-md-6 text-center text-md-start">
@@ -144,8 +144,10 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Load saved theme on page load
-    const savedTheme = localStorage.getItem('theme') || 'blue';
+    // Load saved theme on page load (fall back to Indigo for removed presets)
+    const allowedThemes = ['indigo', 'emerald', 'dark'];
+    const savedThemeRaw = localStorage.getItem('theme');
+    const savedTheme = allowedThemes.includes(savedThemeRaw) ? savedThemeRaw : 'indigo';
     applyTheme(savedTheme);
     
     // Event delegation for theme options

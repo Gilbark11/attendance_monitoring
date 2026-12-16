@@ -273,7 +273,9 @@ $heroHours = getSetting('default_required_hours', 300);
     function applyTheme(theme) {
         document.documentElement.setAttribute('data-theme', theme);
     }
-    const savedTheme = localStorage.getItem('theme') || 'blue';
+    const allowedThemes = ['indigo', 'emerald', 'dark'];
+    const savedThemeRaw = localStorage.getItem('theme');
+    const savedTheme = allowedThemes.includes(savedThemeRaw) ? savedThemeRaw : 'indigo';
     applyTheme(savedTheme);
     </script>
 </body>

@@ -118,9 +118,9 @@ $csrfToken = generateCSRFToken();
                     </div>
                 </div>
                 <div class="col-md-2">
-                    <div class="stat-card" style="border-top: 3px solid #7c3aed;">
+                    <div class="stat-card excused">
                         <div class="stat-label">Excused</div>
-                        <div class="stat-value" style="color: #5b21b6;"><?php echo $monthStats['excused'] ?? 0; ?></div>
+                        <div class="stat-value"><?php echo $monthStats['excused'] ?? 0; ?></div>
                     </div>
                 </div>
                 <div class="col-md-2">

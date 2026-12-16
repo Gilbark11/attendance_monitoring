@@ -74,6 +74,7 @@ $currentUser = getCurrentUser();
 <body>
     <?php include __DIR__ . '/includes/navbar.php'; ?>
     
+    <main class="main-content" style="min-height: calc(100vh - 76px);">
     <div class="container py-5">
         <div class="row justify-content-center">
             <div class="col-md-6 col-lg-5">
@@ -169,7 +170,8 @@ $currentUser = getCurrentUser();
             </div>
         </div>
     </div>
-    
+    </main>
+
     <?php include __DIR__ . '/includes/footer.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="<?php echo ASSETS_URL; ?>js/password.js"></script>

@@ -153,9 +153,9 @@ $csrfToken = generateCSRFToken();
                     </div>
                 </div>
                 <div class="col-xl-2 col-md-4 col-6">
-                    <div class="stat-card" style="border-top: 3px solid #7c3aed;">
+                    <div class="stat-card excused">
                         <div class="stat-label">Excused</div>
-                        <div class="stat-value" style="color: #5b21b6;"><?php echo number_format($summary['excused']); ?></div>
+                        <div class="stat-value"><?php echo number_format($summary['excused']); ?></div>
                     </div>
                 </div>
                 <div class="col-xl-2 col-md-4 col-6">

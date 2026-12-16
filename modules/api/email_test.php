@@ -48,14 +48,14 @@ function getTestEmailTemplate($firstName) {
     <meta name='viewport' content='width=device-width, initial-scale=1.0'>
 </head>
 <body style='font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;'>
-    <div style='background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;'>
+    <div style='background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;'>
         <h1 style='color: white; margin: 0; font-size: 28px;'>Test Email</h1>
     </div>
     <div style='background: #f8f9fa; padding: 30px; border-radius: 0 0 12px 12px; border: 1px solid #dee2e6; border-top: none;'>
         <p>Hello <strong>$firstName</strong>,</p>
         <p>This is a test email from <strong>$appName</strong>.</p>
         <div style='text-align: center; margin: 25px 0; padding: 20px; background: white; border-radius: 8px; border: 1px solid #dee2e6;'>
-            <span style='display: inline-block; padding: 10px 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 20px; font-weight: 600;'>
+            <span style='display: inline-block; padding: 10px 20px; background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); color: white; border-radius: 20px; font-weight: 600;'>
                 <i class='bi bi-check-circle me-2'></i>Email System Working
             </span>
         </div>
