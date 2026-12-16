@@ -293,11 +293,13 @@ body {
 .login-hero {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(135deg, var(--primary-dark), var(--primary-color) 55%, var(--primary-light));
+    /* End at --primary-color (not the lighter stop) so white text stays readable in every theme */
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary-color) 65%, var(--primary-color));
     color: #fff;
     padding: 2.75rem 3rem;
     display: flex;
     align-items: center;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.15);
 }
 
 .login-hero::before {

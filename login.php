@@ -89,9 +89,10 @@ $heroHours = getSetting('default_required_hours', 300);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - <?php echo APP_NAME; ?></title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Crect x='14' y='14' width='14' height='14' fill='white'/%3E%3Crect x='36' y='14' width='14' height='14' fill='white'/%3E%3Crect x='14' y='36' width='14' height='14' fill='white'/%3E%3Crect x='36' y='36' width='7' height='7' fill='white'/%3E%3Crect x='46' y='46' width='4' height='4' fill='white'/%3E%3C/svg%3E">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="<?php echo ASSETS_URL; ?>css/style.css" rel="stylesheet">
+    <link href="<?php echo ASSETS_URL; ?>css/style.css?v=<?php echo filemtime(__DIR__ . '/assets/css/style.css'); ?>" rel="stylesheet">
 </head>
 <body class="login-page">
     <div class="login-shell">
@@ -266,7 +267,7 @@ $heroHours = getSetting('default_required_hours', 300);
     
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-    <script src="<?php echo ASSETS_URL; ?>js/login.js"></script>
+    <script src="<?php echo ASSETS_URL; ?>js/login.js?v=<?php echo filemtime(__DIR__ . '/assets/js/login.js'); ?>"></script>
     <script>
     // Theme loading for login page
     function applyTheme(theme) {
