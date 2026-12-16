@@ -87,6 +87,9 @@ try {
         
         logActivity('time_in', "Timed in at $now (Late: " . ($isLate ? 'Yes' : 'No') . ")", $studentId);
         
+        // Send email notification (async - don't fail if email fails)
+        notifyStudentAttendance($studentId, 'time_in', $now, $status);
+        
         $db->commit();
         echo json_encode([
             'success' => true, 
@@ -132,6 +135,9 @@ try {
         $stmt->execute([$now, $qr['id'], $renderedHours, $status, $attendance['id']]);
         
         logActivity('time_out', "Timed out at $now (Hours: $renderedHours, Early: " . ($isEarly ? 'Yes' : 'No') . ")", $studentId);
+        
+        // Send email notification
+        notifyStudentAttendance($studentId, 'time_out', $now, $status);
         
         $db->commit();
         echo json_encode([

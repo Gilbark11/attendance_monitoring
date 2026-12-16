@@ -30,6 +30,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'time_out_end' => $_POST['time_out_end'] ?? '18:00:00',
                 'qr_code_expiry_hours' => intval($_POST['qr_code_expiry_hours'] ?? 24),
                 'session_timeout' => intval($_POST['session_timeout'] ?? 3600),
+                'email_enabled' => isset($_POST['email_enabled']) ? '1' : '0',
+                'email_from_email' => sanitize($_POST['email_from_email'] ?? ''),
+                'email_from_name' => sanitize($_POST['email_from_name'] ?? ''),
+                'email_reply_to' => sanitize($_POST['email_reply_to'] ?? ''),
+                'email_bcc' => sanitize($_POST['email_bcc'] ?? ''),
+                'email_admin_alert' => sanitize($_POST['email_admin_alert'] ?? ''),
+                'email_smtp_host' => sanitize($_POST['email_smtp_host'] ?? ''),
+                'email_smtp_port' => intval($_POST['email_smtp_port'] ?? 587),
+                'email_smtp_user' => sanitize($_POST['email_smtp_user'] ?? ''),
+                'email_smtp_pass' => $_POST['email_smtp_pass'] ?? '', // Don't sanitize password
+                'email_smtp_secure' => sanitize($_POST['email_smtp_secure'] ?? 'tls'),
             ];
             
             foreach ($settings as $key => $value) {
@@ -80,6 +91,17 @@ $settings = [
     'time_out_end' => getSetting('time_out_end', '18:00:00'),
     'qr_code_expiry_hours' => getSetting('qr_code_expiry_hours', 24),
     'session_timeout' => getSetting('session_timeout', 3600),
+    'email_enabled' => getSetting('email_enabled', '0'),
+    'email_from_email' => getSetting('email_from_email', 'noreply@localhost'),
+    'email_from_name' => getSetting('email_from_name', 'OJT Attendance System'),
+    'email_reply_to' => getSetting('email_reply_to', 'noreply@localhost'),
+    'email_bcc' => getSetting('email_bcc', ''),
+    'email_admin_alert' => getSetting('email_admin_alert', ''),
+    'email_smtp_host' => getSetting('email_smtp_host', ''),
+    'email_smtp_port' => getSetting('email_smtp_port', '587'),
+    'email_smtp_user' => getSetting('email_smtp_user', ''),
+    'email_smtp_pass' => getSetting('email_smtp_pass', ''),
+    'email_smtp_secure' => getSetting('email_smtp_secure', 'tls'),
 ];
 
 // Get system stats
@@ -243,6 +265,95 @@ $csrfToken = generateCSRFToken();
                         </div>
                     </div>
                     
+                    <!-- Email Settings -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-envelope me-2"></i>Email Notifications</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST">
+                                <input type="hidden" name="<?php echo CSRF_TOKEN_NAME; ?>" value="<?php echo $csrfToken; ?>">
+                                <input type="hidden" name="form_action" value="save_settings">
+                                
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <div class="form-check form-switch mt-3">
+                                            <input class="form-check-input" type="checkbox" name="email_enabled" id="email_enabled" value="1" <?php echo $settings['email_enabled'] === '1' ? 'checked' : ''; ?>>
+                                            <label class="form-check-label fw-bold" for="email_enabled">Enable Email Notifications</label>
+                                        </div>
+                                        <div class="form-text">When enabled, students will receive email notifications for time in/out records, and admins will receive alerts for anomalies.</div>
+                                    </div>
+                                </div>
+                                
+                                <hr>
+                                <h6 class="mb-3">Email Configuration</h6>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label">From Email <span class="text-danger">*</span></label>
+                                        <input type="email" class="form-control" name="email_from_email" value="<?php echo htmlspecialchars($settings['email_from_email']); ?>" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">From Name <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" name="email_from_name" value="<?php echo htmlspecialchars($settings['email_from_name']); ?>" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Reply-To Email</label>
+                                        <input type="email" class="form-control" name="email_reply_to" value="<?php echo htmlspecialchars($settings['email_reply_to']); ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">BCC (All Notifications)</label>
+                                        <input type="email" class="form-control" name="email_bcc" value="<?php echo htmlspecialchars($settings['email_bcc']); ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Admin Alert Email</label>
+                                        <input type="email" class="form-control" name="email_admin_alert" value="<?php echo htmlspecialchars($settings['email_admin_alert']); ?>">
+                                        <div class="form-text">Receives anomaly alerts (missed time in/out)</div>
+                                    </div>
+                                </div>
+                                
+                                <hr>
+                                <h6 class="mb-3">SMTP Settings (Optional)</h6>
+                                <div class="alert alert-info">
+                                    <i class="bi bi-info-circle me-2"></i>Leave blank to use PHP's built-in mail() function. Fill in for SMTP authentication.
+                                </div>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label">SMTP Host</label>
+                                        <input type="text" class="form-control" name="email_smtp_host" value="<?php echo htmlspecialchars($settings['email_smtp_host']); ?>" placeholder="smtp.example.com">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">SMTP Port</label>
+                                        <input type="number" class="form-control" name="email_smtp_port" value="<?php echo htmlspecialchars($settings['email_smtp_port']); ?>" min="1" max="65535">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">Encryption</label>
+                                        <select class="form-select" name="email_smtp_secure">
+                                            <option value="tls" <?php echo $settings['email_smtp_secure'] === 'tls' ? 'selected' : ''; ?>>TLS</option>
+                                            <option value="ssl" <?php echo $settings['email_smtp_secure'] === 'ssl' ? 'selected' : ''; ?>>SSL</option>
+                                            <option value="none" <?php echo $settings['email_smtp_secure'] === 'none' ? 'selected' : ''; ?>>None</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">SMTP Username</label>
+                                        <input type="text" class="form-control" name="email_smtp_user" value="<?php echo htmlspecialchars($settings['email_smtp_user']); ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">SMTP Password</label>
+                                        <div class="input-group">
+                                            <input type="password" class="form-control" name="email_smtp_pass" id="smtp_pass" value="<?php echo htmlspecialchars($settings['email_smtp_pass']); ?>">
+                                            <button type="button" class="btn btn-outline-secondary toggle-password" data-target="smtp_pass"><i class="bi bi-eye"></i></button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Email Settings</button>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="testEmail()"><i class="bi bi-send me-1"></i>Test Email</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
                     <!-- Admin Password Change -->
                     <div class="card mb-4">
                         <div class="card-header">
@@ -323,5 +434,62 @@ $csrfToken = generateCSRFToken();
     </main>
     
     <?php include __DIR__ . '/../../includes/footer.php'; ?>
+    
+    <script>
+    async function testEmail() {
+        const btn = event.target.closest('button');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Sending...';
+        btn.disabled = true;
+        
+        try {
+            const formData = new FormData();
+            formData.append('action', 'test_email');
+            formData.append('<?php echo CSRF_TOKEN_NAME; ?>', '<?php echo $csrfToken; ?>');
+            
+            const response = await fetch('<?php echo BASE_URL; ?>modules/api/email_test.php', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast('Test email sent successfully!', 'success');
+            } else {
+                showToast('Failed: ' + result.message, 'danger');
+            }
+        } catch (error) {
+            showToast('Error: ' + error.message, 'danger');
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+    
+    function showToast(message, type = 'info') {
+        const toastContainer = document.getElementById('toast-container') || createToastContainer();
+        const toast = document.createElement('div');
+        toast.className = `toast align-items-center text-white bg-${type} border-0`;
+        toast.setAttribute('role', 'alert');
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">${message}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        `;
+        toastContainer.appendChild(toast);
+        const bsToast = new bootstrap.Toast(toast, { delay: 5000 });
+        bsToast.show();
+    }
+    
+    function createToastContainer() {
+        const container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        document.body.appendChild(container);
+        return container;
+    }
+    </script>
 </body>
 </html>

@@ -21,11 +21,17 @@ Options -Indexes
     Deny from all
 </FilesMatch>
 
-# Protect modules from direct access (except entry points)
-<FilesMatch "modules/(admin|student|auth|attendance|api)/.*\.php$">
+# Protect setup/maintenance scripts from web access (CLI only)
+<FilesMatch "^(fix_passwords|setup_db|check_missed_attendance)\.php$">
     Order allow,deny
     Deny from all
 </FilesMatch>
+
+# Block direct web access to config, sql, and logs directories
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(config|sql|logs)/ - [F,L]
+</IfModule>
 
 # Allow entry points
 <Files "index.php">

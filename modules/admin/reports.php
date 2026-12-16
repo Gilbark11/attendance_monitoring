@@ -41,20 +41,20 @@ switch ($reportType) {
         
         $stmt = $db->prepare("
             SELECT 
-                u.id, u.student_id, u.first_name, u.last_name, u.required_hours,
-                COUNT(a.id) as total_days,
-                SUM(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NOT NULL THEN 1 ELSE 0 END) as completed_days,
-                SUM(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NULL THEN 1 ELSE 0 END) as incomplete_days,
-                SUM(CASE WHEN a.time_in IS NULL AND a.time_out IS NULL THEN 1 ELSE 0 END) as absent_days,
-                SUM(CASE WHEN a.status = 'late' THEN 1 ELSE 0 END) as late_days,
-                SUM(CASE WHEN a.status = 'early_leave' THEN 1 ELSE 0 END) as early_leave_days,
-                COALESCE(SUM(a.rendered_hours), 0) as total_hours
-            FROM users u
-            LEFT JOIN attendance a ON a.student_id = u.id AND a.date BETWEEN ? AND ?
-            WHERE u.role = 'student' AND u.status = 'active'
-            " . ($studentId > 0 ? "AND u.id = ?" : "") . "
-            GROUP BY u.id
-            ORDER BY u.last_name, u.first_name
+                `u`.`id`, `u`.`student_id`, `u`.`first_name`, `u`.`last_name`, `u`.`required_hours`,
+                COUNT(`a`.`id`) as `total_days`,
+                SUM(CASE WHEN `a`.`time_in` IS NOT NULL AND `a`.`time_out` IS NOT NULL THEN 1 ELSE 0 END) as `completed_days`,
+                SUM(CASE WHEN `a`.`time_in` IS NOT NULL AND `a`.`time_out` IS NULL THEN 1 ELSE 0 END) as `incomplete_days`,
+                SUM(CASE WHEN `a`.`time_in` IS NULL AND `a`.`time_out` IS NULL THEN 1 ELSE 0 END) as `absent_days`,
+                SUM(CASE WHEN `a`.`status` = 'late' THEN 1 ELSE 0 END) as `late_days`,
+                SUM(CASE WHEN `a`.`status` = 'early_leave' THEN 1 ELSE 0 END) as `early_leave_days`,
+                COALESCE(SUM(`a`.`rendered_hours`), 0) as `total_hours`
+            FROM `users` `u`
+            LEFT JOIN `attendance` `a` ON `a`.`student_id` = `u`.`id` AND `a`.`date` BETWEEN ? AND ?
+            WHERE `u`.`role` = 'student' AND `u`.`status` = 'active'
+            " . ($studentId > 0 ? "AND `u`.`id` = ?" : "") . "
+            GROUP BY `u`.`id`
+            ORDER BY `u`.`last_name`, `u`.`first_name`
         ");
         
         $execParams = [$dateFrom, $dateTo];
@@ -68,19 +68,19 @@ switch ($reportType) {
         
         $stmt = $db->prepare("
             SELECT 
-                a.date,
-                COUNT(*) as total_records,
-                SUM(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NOT NULL THEN 1 ELSE 0 END) as completed,
-                SUM(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NULL THEN 1 ELSE 0 END) as incomplete,
-                SUM(CASE WHEN a.time_in IS NULL AND a.time_out IS NULL THEN 1 ELSE 0 END) as absent,
-                SUM(CASE WHEN a.status = 'late' THEN 1 ELSE 0 END) as late,
-                SUM(CASE WHEN a.status = 'early_leave' THEN 1 ELSE 0 END) as early_leave,
-                COALESCE(SUM(a.rendered_hours), 0) as total_hours
-            FROM attendance a
-            JOIN users u ON a.student_id = u.id
-            WHERE a.date BETWEEN ? AND ? AND u.role = 'student' AND u.status = 'active'
-            GROUP BY a.date
-            ORDER BY a.date DESC
+                `a`.`date` as `date`,
+                COUNT(*) as `total_records`,
+                SUM(CASE WHEN `a`.`time_in` IS NOT NULL AND `a`.`time_out` IS NOT NULL THEN 1 ELSE 0 END) as `completed`,
+                SUM(CASE WHEN `a`.`time_in` IS NOT NULL AND `a`.`time_out` IS NULL THEN 1 ELSE 0 END) as `incomplete`,
+                SUM(CASE WHEN `a`.`time_in` IS NULL AND `a`.`time_out` IS NULL THEN 1 ELSE 0 END) as `absent`,
+                SUM(CASE WHEN `a`.`status` = 'late' THEN 1 ELSE 0 END) as `late`,
+                SUM(CASE WHEN `a`.`status` = 'early_leave' THEN 1 ELSE 0 END) as `early_leave`,
+                COALESCE(SUM(`a`.`rendered_hours`), 0) as `total_hours`
+            FROM `attendance` `a`
+            JOIN `users` `u` ON `a`.`student_id` = `u`.`id`
+            WHERE `a`.`date` BETWEEN ? AND ? AND `u`.`role` = 'student' AND `u`.`status` = 'active'
+            GROUP BY `a`.`date`
+            ORDER BY `a`.`date` DESC
         ");
         $stmt->execute([$dateFrom, $dateTo]);
         $reportData = $stmt->fetchAll();
@@ -96,9 +96,9 @@ switch ($reportType) {
             
             if ($student) {
                 $stmt = $db->prepare("
-                    SELECT * FROM attendance 
-                    WHERE student_id = ? AND date BETWEEN ? AND ?
-                    ORDER BY date DESC
+                    SELECT * FROM `attendance` 
+                    WHERE `student_id` = ? AND `date` BETWEEN ? AND ?
+                    ORDER BY `date` DESC
                 ");
                 $stmt->execute([$studentId, $dateFrom, $dateTo]);
                 $reportData = ['student' => $student, 'attendance' => $stmt->fetchAll()];
@@ -111,16 +111,16 @@ switch ($reportType) {
         
         $stmt = $db->prepare("
             SELECT 
-                u.id, u.student_id, u.first_name, u.last_name, u.required_hours,
-                COALESCE(SUM(a.rendered_hours), 0) as total_hours,
-                COUNT(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NOT NULL THEN 1 END) as completed_sessions,
-                COUNT(CASE WHEN a.time_in IS NOT NULL AND a.time_out IS NULL THEN 1 END) as incomplete_sessions
-            FROM users u
-            LEFT JOIN attendance a ON a.student_id = u.id AND a.date BETWEEN ? AND ?
-            WHERE u.role = 'student' AND u.status = 'active'
-            " . ($studentId > 0 ? "AND u.id = ?" : "") . "
-            GROUP BY u.id
-            ORDER BY total_hours DESC
+                `u`.`id`, `u`.`student_id`, `u`.`first_name`, `u`.`last_name`, `u`.`required_hours`,
+                COALESCE(SUM(`a`.`rendered_hours`), 0) as `total_hours`,
+                COUNT(CASE WHEN `a`.`time_in` IS NOT NULL AND `a`.`time_out` IS NOT NULL THEN 1 END) as `completed_sessions`,
+                COUNT(CASE WHEN `a`.`time_in` IS NOT NULL AND `a`.`time_out` IS NULL THEN 1 END) as `incomplete_sessions`
+            FROM `users` `u`
+            LEFT JOIN `attendance` `a` ON `a`.`student_id` = `u`.`id` AND `a`.`date` BETWEEN ? AND ?
+            WHERE `u`.`role` = 'student' AND `u`.`status` = 'active'
+            " . ($studentId > 0 ? "AND `u`.`id` = ?" : "") . "
+            GROUP BY `u`.`id`
+            ORDER BY `total_hours` DESC
         ");
         
         $execParams = [$dateFrom, $dateTo];

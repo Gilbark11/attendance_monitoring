@@ -44,6 +44,9 @@ define('QR_CODE_EXPIRY_HOURS', 24);
 // Include database config
 require_once __DIR__ . '/database.php';
 
+// Include email functions
+require_once __DIR__ . '/email.php';
+
 /**
  * Generate CSRF token
  */

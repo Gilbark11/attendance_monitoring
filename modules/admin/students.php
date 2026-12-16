@@ -225,9 +225,14 @@ $csrfToken = generateCSRFToken();
                         <h1 class="h3 fw-bold mb-0">Students Management</h1>
                         <p class="text-muted mb-0">Manage OJT student accounts and monitor their progress</p>
                     </div>
-                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStudentModal">
-                        <i class="bi bi-person-plus me-1"></i>Add Student
-                    </button>
+                    <div class="d-flex gap-2">
+                        <a href="<?php echo BASE_URL; ?>modules/admin/import_students.php" class="btn btn-outline-primary">
+                            <i class="bi bi-upload me-1"></i>Bulk Import
+                        </a>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+                            <i class="bi bi-person-plus me-1"></i>Add Student
+                        </button>
+                    </div>
                 </div>
                 
                 <?php if ($message): ?>
