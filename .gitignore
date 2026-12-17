@@ -27,6 +27,7 @@ Thumbs.db
 # Database
 *.sql
 !sql/schema.sql
+!sql/migrations/*.sql
 *.sqlite
 *.db
 
