@@ -196,17 +196,17 @@ $whereConditions = ["role = 'student'"];
 $params = [];
 
 if (!$showDeleted) {
-    $whereConditions[] = "status <> 'deleted'";
+    $whereConditions[] = "u.status <> 'deleted'";
 }
 
 if ($search) {
-    $whereConditions[] = "(student_id LIKE ? OR first_name LIKE ? OR last_name LIKE ? OR email LIKE ?)";
+    $whereConditions[] = "(u.student_id LIKE ? OR u.first_name LIKE ? OR u.last_name LIKE ? OR u.email LIKE ?)";
     $searchTerm = "%$search%";
     $params = array_merge($params, [$searchTerm, $searchTerm, $searchTerm, $searchTerm]);
 }
 
 if ($statusFilter && in_array($statusFilter, ['active', 'inactive', 'pending', 'deleted'])) {
-    $whereConditions[] = "status = ?";
+    $whereConditions[] = "u.status = ?";
     $params[] = $statusFilter;
 }
 
