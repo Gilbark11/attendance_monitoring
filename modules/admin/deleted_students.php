@@ -114,21 +114,6 @@ $stmt->execute($params);
 $totalDeleted = $stmt->fetch()['total'];
 $totalPages = ceil($totalDeleted / $perPage);
 
-// Get deleted students
-$stmt = $db->prepare("
-    SELECT u.*, 
-           COALESCE(SUM(a.rendered_hours), 0) as total_hours,
-           COUNT(a.id) as attendance_count
-    FROM users u
-    LEFT JOIN attendance a ON a.student_id = u.id
-    WHERE $whereClause
-    GROUP BY u.id
-    ORDER BY u.deleted_at IS NULL, u.deleted_at DESC, u.student_id DESC
-    LIMIT $perPage OFFSET $offset
-");
-$stmt->execute($params);
-$deletedStudents = $stmt->fetchAll();
-
 // Check if soft delete columns exist
 $hasSoftDeleteCols = false;
 try {
@@ -137,6 +122,22 @@ try {
 } catch (Exception $e) {
     $hasSoftDeleteCols = false;
 }
+
+// Get deleted students
+$orderBy = $hasSoftDeleteCols ? "u.deleted_at DESC, u.student_id DESC" : "u.student_id DESC";
+$stmt = $db->prepare("
+    SELECT u.*, 
+           COALESCE(SUM(a.rendered_hours), 0) as total_hours,
+           COUNT(a.id) as attendance_count
+    FROM users u
+    LEFT JOIN attendance a ON a.student_id = u.id
+    WHERE $whereClause
+    GROUP BY u.id
+    ORDER BY $orderBy
+    LIMIT $perPage OFFSET $offset
+");
+$stmt->execute($params);
+$deletedStudents = $stmt->fetchAll();
 
 $csrfToken = generateCSRFToken();
 ?>
