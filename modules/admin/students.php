@@ -16,6 +16,15 @@ $pageTitle = 'Students Management';
 
 $db = getDB();
 
+// Check if soft delete columns exist (migration may not have been run yet)
+$hasSoftDeleteCols = false;
+try {
+    $colCheck = $db->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'deleted_at'");
+    $hasSoftDeleteCols = $colCheck->fetch() !== false;
+} catch (Exception $e) {
+    $hasSoftDeleteCols = false;
+}
+
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!validateCSRFToken($_POST[CSRF_TOKEN_NAME] ?? '')) {
@@ -122,12 +131,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $deleteId = intval($_POST['delete_id'] ?? 0);
             
             if ($deleteId > 0) {
-                $stmt = $db->prepare("
-                    UPDATE users 
-                    SET status = 'deleted', deleted_at = NOW(), deleted_by = ? 
-                    WHERE id = ? AND role = 'student'
-                ");
-                if ($stmt->execute([$_SESSION['user_id'], $deleteId])) {
+                if ($hasSoftDeleteCols) {
+                    $stmt = $db->prepare("
+                        UPDATE users 
+                        SET status = 'deleted', deleted_at = NOW(), deleted_by = ? 
+                        WHERE id = ? AND role = 'student'
+                    ");
+                    $stmt->execute([$_SESSION['user_id'], $deleteId]);
+                } else {
+                    $stmt = $db->prepare("
+                        UPDATE users 
+                        SET status = 'deleted' 
+                        WHERE id = ? AND role = 'student'
+                    ");
+                    $stmt->execute([$deleteId]);
+                }
+                if ($stmt->rowCount() > 0) {
                     logActivity('student_soft_deleted', "Soft-deleted student ID: $deleteId");
                     $message = 'Student deleted successfully. It can be restored or will be permanently removed after 90 days.';
                 } else {
@@ -138,34 +157,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $restoreId = intval($_POST['restore_id'] ?? 0);
             
             if ($restoreId > 0) {
-                $stmt = $db->prepare("
-                    UPDATE users 
-                    SET status = 'active', deleted_at = NULL, deleted_by = NULL 
-                    WHERE id = ? AND role = 'student' AND status = 'deleted'
-                ");
-                if ($stmt->execute([$restoreId])) {
-                    logActivity('student_restored', "Restored student ID: $restoreId");
-                    $message = 'Student restored successfully!';
+                if ($hasSoftDeleteCols) {
+                    $stmt = $db->prepare("
+                        UPDATE users 
+                        SET status = 'active', deleted_at = NULL, deleted_by = NULL 
+                        WHERE id = ? AND role = 'student' AND status = 'deleted'
+                    ");
+                    $stmt->execute([$restoreId]);
                 } else {
-                    $error = 'Failed to restore student.';
+                    $stmt = $db->prepare("
+                        UPDATE users 
+                        SET status = 'active' 
+                        WHERE id = ? AND role = 'student' AND status = 'deleted'
+                    ");
+                    $stmt->execute([$restoreId]);
                 }
+                logActivity('student_restored', "Restored student ID: $restoreId");
+                $message = 'Student restored successfully!';
+            } else {
+                $error = 'Failed to restore student.';
             }
         } elseif ($postAction === 'purge_student') {
             $purgeId = intval($_POST['purge_id'] ?? 0);
             $days = intval($_POST['purge_days'] ?? 90);
             
             if ($purgeId > 0) {
-                $stmt = $db->prepare("
-                    DELETE FROM users 
-                    WHERE id = ? AND role = 'student' AND status = 'deleted' 
-                    AND deleted_at <= DATE_SUB(NOW(), INTERVAL ? DAY)
-                ");
-                if ($stmt->execute([$purgeId, $days])) {
-                    logActivity('student_purged', "Permanently purged student ID: $purgeId");
-                    $message = 'Student permanently removed!';
+                if ($hasSoftDeleteCols) {
+                    $stmt = $db->prepare("
+                        DELETE FROM users 
+                        WHERE id = ? AND role = 'student' AND status = 'deleted' 
+                        AND deleted_at <= DATE_SUB(NOW(), INTERVAL ? DAY)
+                    ");
+                    $stmt->execute([$purgeId, $days]);
                 } else {
-                    $error = 'Failed to purge student.';
+                    // Without soft delete columns, purge just deletes permanently
+                    $stmt = $db->prepare("
+                        DELETE FROM users 
+                        WHERE id = ? AND role = 'student' AND status = 'deleted'
+                    ");
+                    $stmt->execute([$purgeId]);
                 }
+                logActivity('student_purged', "Permanently purged student ID: $purgeId");
+                $message = 'Student permanently removed!';
+            } else {
+                $error = 'Failed to purge student.';
             }
         }
     }
