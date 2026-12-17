@@ -15,6 +15,18 @@ $pageTitle = 'Deleted Students';
 $success = '';
 $error = '';
 
+// Ensure 'deleted' is a valid enum value for status column
+try {
+    $enumCheck = $db->query("SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'status'");
+    $enumType = $enumCheck->fetchColumn();
+    
+    if ($enumType && !preg_match("/'deleted'/", $enumType)) {
+        $db->exec("ALTER TABLE users MODIFY COLUMN status enum('active','inactive','pending','deleted') NOT NULL DEFAULT 'pending'");
+    }
+} catch (PDOException $e) {
+    error_log('Status enum check failed: ' . $e->getMessage());
+}
+
 // Handle restore
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!validateCSRFToken($_POST[CSRF_TOKEN_NAME] ?? '')) {

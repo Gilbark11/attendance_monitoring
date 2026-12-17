@@ -132,6 +132,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             if ($deleteId > 0) {
                 try {
+                    // Ensure 'deleted' is a valid enum value for status column
+                    $enumCheck = $db->query("SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'status'");
+                    $enumType = $enumCheck->fetchColumn();
+                    
+                    if ($enumType && !preg_match("/'deleted'/", $enumType)) {
+                        // Add 'deleted' to the status enum
+                        $db->exec("ALTER TABLE users MODIFY COLUMN status enum('active','inactive','pending','deleted') NOT NULL DEFAULT 'pending'");
+                    }
+                    
                     if ($hasSoftDeleteCols) {
                         $stmt = $db->prepare("
                             UPDATE users 
@@ -149,13 +158,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     if ($stmt->rowCount() > 0) {
                         logActivity('student_soft_deleted', "Soft-deleted student ID: $deleteId");
-                        $message = 'Student deleted successfully. It can be restored from the Deleted Students page or will be permanently removed after 90 days.';
+                        $message = 'Student deleted successfully. It can be restored from the Deleted Students page.';
                     } else {
                         $error = 'Failed to delete student. Student not found.';
                     }
                 } catch (PDOException $e) {
                     error_log('Student soft delete failed: ' . $e->getMessage());
-                    $error = 'Cannot delete student. The database migration has not been run. Please apply sql/migrations/002_add_soft_delete_users.sql first.';
+                    $error = 'Cannot delete student: ' . $e->getMessage();
                 }
             }
         }
