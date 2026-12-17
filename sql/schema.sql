@@ -20,16 +20,21 @@ CREATE TABLE `users` (
   `email` varchar(100) DEFAULT NULL,
   `phone` varchar(20) DEFAULT NULL,
   `role` enum('admin','student') NOT NULL DEFAULT 'student',
-  `status` enum('active','inactive','pending') NOT NULL DEFAULT 'pending',
+  `status` enum('active','inactive','pending','deleted') NOT NULL DEFAULT 'pending',
   `required_hours` decimal(6,2) NOT NULL DEFAULT 0.00,
   `password_changed` tinyint(1) NOT NULL DEFAULT 0,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` int(11) DEFAULT NULL,
   `last_login` datetime DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `student_id` (`student_id`),
   KEY `role` (`role`),
-  KEY `status` (`status`)
+  KEY `status` (`status`),
+  KEY `deleted_at` (`deleted_at`),
+  KEY `deleted_by` (`deleted_by`),
+  CONSTRAINT `fk_users_deleted_by` FOREIGN KEY (`deleted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- QR Codes table
