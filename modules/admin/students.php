@@ -131,26 +131,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $deleteId = intval($_POST['delete_id'] ?? 0);
             
             if ($deleteId > 0) {
-                if ($hasSoftDeleteCols) {
-                    $stmt = $db->prepare("
-                        UPDATE users 
-                        SET status = 'deleted', deleted_at = NOW(), deleted_by = ? 
-                        WHERE id = ? AND role = 'student'
-                    ");
-                    $stmt->execute([$_SESSION['user_id'], $deleteId]);
-                } else {
-                    $stmt = $db->prepare("
-                        UPDATE users 
-                        SET status = 'deleted' 
-                        WHERE id = ? AND role = 'student'
-                    ");
-                    $stmt->execute([$deleteId]);
-                }
-                if ($stmt->rowCount() > 0) {
-                    logActivity('student_soft_deleted', "Soft-deleted student ID: $deleteId");
-                    $message = 'Student deleted successfully. It can be restored from the Deleted Students page or will be permanently removed after 90 days.';
-                } else {
-                    $error = 'Failed to delete student.';
+                try {
+                    if ($hasSoftDeleteCols) {
+                        $stmt = $db->prepare("
+                            UPDATE users 
+                            SET status = 'deleted', deleted_at = NOW(), deleted_by = ? 
+                            WHERE id = ? AND role = 'student'
+                        ");
+                        $stmt->execute([$_SESSION['user_id'], $deleteId]);
+                    } else {
+                        $stmt = $db->prepare("
+                            UPDATE users 
+                            SET status = 'deleted' 
+                            WHERE id = ? AND role = 'student'
+                        ");
+                        $stmt->execute([$deleteId]);
+                    }
+                    if ($stmt->rowCount() > 0) {
+                        logActivity('student_soft_deleted', "Soft-deleted student ID: $deleteId");
+                        $message = 'Student deleted successfully. It can be restored from the Deleted Students page or will be permanently removed after 90 days.';
+                    } else {
+                        $error = 'Failed to delete student. Student not found.';
+                    }
+                } catch (PDOException $e) {
+                    error_log('Student soft delete failed: ' . $e->getMessage());
+                    $error = 'Cannot delete student. The database migration has not been run. Please apply sql/migrations/002_add_soft_delete_users.sql first.';
                 }
             }
         }
@@ -386,11 +391,9 @@ $nextStudentId = getNextStudentId($db);
                                                                 title="<?php echo $s['status'] === 'active' ? 'Deactivate' : 'Activate'; ?>">
                                                                 <i class="bi bi-<?php echo $s['status'] === 'active' ? 'person-x' : 'person-check'; ?>"></i>
                                                             </button>
-                                                            <?php if ($s['attendance_count'] == 0): ?>
-                                                                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteStudentModal" data-student-id="<?php echo $s['id']; ?>" data-student-name="<?php echo htmlspecialchars($s['first_name'] . ' ' . $s['last_name']); ?>" title="Delete">
-                                                                    <i class="bi bi-trash"></i>
-                                                                </button>
-                                                            <?php endif; ?>
+                                                            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteStudentModal" data-student-id="<?php echo $s['id']; ?>" data-student-name="<?php echo htmlspecialchars($s['first_name'] . ' ' . $s['last_name']); ?>" title="Delete">
+                                                                <i class="bi bi-trash"></i>
+                                                            </button>
                                                         <?php endif; ?>
                                                     </div>
                                                 </td>
