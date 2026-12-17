@@ -192,7 +192,7 @@ $page = max(1, intval($_GET['page'] ?? 1));
 $perPage = DEFAULT_PAGE_SIZE;
 $offset = ($page - 1) * $perPage;
 
-$whereConditions = ["role = 'student'"];
+$whereConditions = ["u.role = 'student'"];
 $params = [];
 
 if (!$showDeleted) {
@@ -213,7 +213,7 @@ if ($statusFilter && in_array($statusFilter, ['active', 'inactive', 'pending', '
 $whereClause = implode(' AND ', $whereConditions);
 
 // Total count
-$stmt = $db->prepare("SELECT COUNT(*) as total FROM users WHERE $whereClause");
+$stmt = $db->prepare("SELECT COUNT(*) as total FROM users u WHERE $whereClause");
 $stmt->execute($params);
 $totalStudents = $stmt->fetch()['total'];
 $totalPages = ceil($totalStudents / $perPage);
