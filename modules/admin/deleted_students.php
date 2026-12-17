@@ -264,16 +264,14 @@ $csrfToken = generateCSRFToken();
                                                 <span class="badge bg-danger"><?php echo $deletedAt; ?></span>
                                             </td>
                                             <td class="text-end">
-                                                <div class="btn-group btn-group-sm">
-                                                    <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#restoreStudentModal" data-student-id="<?php echo $s['id']; ?>" data-student-name="<?php echo htmlspecialchars($s['first_name'] . ' ' . $s['last_name']); ?>" title="Restore">
-                                                        <i class="bi bi-arrow-counterclockwise"></i>
-                                                    </button>
-                                                    <?php if ($hasSoftDeleteCols && $canPurge): ?>
-                                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#purgeStudentModal" data-student-id="<?php echo $s['id']; ?>" data-student-name="<?php echo htmlspecialchars($s['first_name'] . ' ' . $s['last_name']); ?>" data-deleted-at="<?php echo isset($s['deleted_at']) ? htmlspecialchars($s['deleted_at']) : ''; ?>" title="Permanent Delete">
-                                                            <i class="bi bi-trash-fill"></i>
-                                                        </button>
-                                                    <?php endif; ?>
-                                                </div>
+                                                <button type="button" class="btn btn-outline-primary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#studentActionModal" 
+                                                    data-student-id="<?php echo $s['id']; ?>" 
+                                                    data-student-name="<?php echo htmlspecialchars($s['first_name'] . ' ' . $s['last_name']); ?>"
+                                                    data-deleted-at="<?php echo isset($s['deleted_at']) ? htmlspecialchars($s['deleted_at']) : ''; ?>"
+                                                    data-can-purge="<?php echo ($hasSoftDeleteCols && $canPurge) ? '1' : '0'; ?>"
+                                                    title="Restore or Permanently Delete">
+                                                    <i class="bi bi-gear me-1"></i>Action
+                                                </button>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -322,98 +320,84 @@ $csrfToken = generateCSRFToken();
         </div>
     </main>
     
-    <!-- Restore Student Modal -->
-    <div class="modal fade" id="restoreStudentModal" tabindex="-1" aria-hidden="true">
+    <!-- Student Action Modal (Restore or Permanent Delete) -->
+    <div class="modal fade" id="studentActionModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
-                <form method="POST">
-                    <input type="hidden" name="<?php echo CSRF_TOKEN_NAME; ?>" value="<?php echo $csrfToken; ?>">
-                    <input type="hidden" name="form_action" value="restore_student">
-                    <input type="hidden" name="restore_id" id="restoreStudentId">
-                    <div class="modal-header">
-                        <h5 class="modal-title"><i class="bi bi-arrow-counterclockwise me-2"></i>Restore Student</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p>Are you sure you want to restore <strong id="restoreStudentName"></strong>?</p>
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle me-2"></i>
-                            The student will be set back to active status and will appear in the main student list again.
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-gear me-2"></i>Student Action</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Select an action for <strong id="actionStudentName"></strong>:</p>
+                    
+                    <!-- Restore Section -->
+                    <div class="card mb-3">
+                        <div class="card-header bg-success text-white">
+                            <h6 class="mb-0"><i class="bi bi-arrow-counterclockwise me-2"></i>Restore Student</h6>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted small mb-3">Set the student back to active status. They will appear in the main student list again.</p>
+                            <form method="POST" action="" class="d-inline">
+                                <input type="hidden" name="<?php echo CSRF_TOKEN_NAME; ?>" value="<?php echo $csrfToken; ?>">
+                                <input type="hidden" name="form_action" value="restore_student">
+                                <input type="hidden" name="restore_id" id="restoreStudentId">
+                                <button type="submit" class="btn btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Confirm Restore</button>
+                            </form>
                         </div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Purge Student Modal -->
-    <div class="modal fade" id="purgeStudentModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <form method="POST">
-                    <input type="hidden" name="<?php echo CSRF_TOKEN_NAME; ?>" value="<?php echo $csrfToken; ?>">
-                    <input type="hidden" name="form_action" value="purge_student">
-                    <input type="hidden" name="purge_id" id="purgeStudentId">
-                    <input type="hidden" name="purge_days" id="purgeDays" value="90">
-                    <div class="modal-header">
-                        <h5 class="modal-title"><i class="bi bi-trash-fill me-2"></i>Permanent Delete (Purge)</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p>Are you sure you want to permanently delete <strong id="purgeStudentName"></strong>?</p>
-                        <div class="alert alert-danger">
-                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                            <strong>This cannot be undone.</strong> The student account will be permanently removed.
+                    
+                    <!-- Permanent Delete Section -->
+                    <div class="card mb-3">
+                        <div class="card-header bg-danger text-white">
+                            <h6 class="mb-0"><i class="bi bi-trash-fill me-2"></i>Permanent Delete (Purge)</h6>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Deleted on</label>
-                            <input type="text" class="form-control" id="purgeDeletedAt" readonly>
-                            <div class="form-text">Students deleted more than 90 days ago can be purged.</div>
+                        <div class="card-body">
+                            <p class="text-muted small mb-3">This cannot be undone. The student account will be permanently removed.</p>
+                            <div class="mb-3">
+                                <label class="form-label">Deleted on</label>
+                                <input type="text" class="form-control" id="actionDeletedAt" readonly>
+                            </div>
+                            <form method="POST" action="" id="purgeForm" class="d-inline">
+                                <input type="hidden" name="<?php echo CSRF_TOKEN_NAME; ?>" value="<?php echo $csrfToken; ?>">
+                                <input type="hidden" name="form_action" value="purge_student">
+                                <input type="hidden" name="purge_id" id="purgeStudentId">
+                                <input type="hidden" name="purge_days" value="90">
+                                <button type="submit" class="btn btn-danger" id="actionPurgeBtn"><i class="bi bi-trash-fill me-1"></i>Confirm Permanent Delete</button>
+                            </form>
                         </div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-danger" id="purgeBtn"><i class="bi bi-trash-fill me-1"></i>Permanently Delete</button>
-                    </div>
-                </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
             </div>
         </div>
     </div>
     
     <?php include __DIR__ . '/../../includes/footer.php'; ?>
     <script>
-    // Populate restore modal
-    document.getElementById('restoreStudentModal').addEventListener('show.bs.modal', function(e) {
+    // Populate student action modal
+    document.getElementById('studentActionModal').addEventListener('show.bs.modal', function(e) {
         const button = e.relatedTarget;
-        document.getElementById('restoreStudentId').value = button.dataset.studentId;
-        document.getElementById('restoreStudentName').textContent = button.dataset.studentName;
-    });
-    
-    // Populate purge modal
-    document.getElementById('purgeStudentModal').addEventListener('show.bs.modal', function(e) {
-        const button = e.relatedTarget;
-        document.getElementById('purgeStudentId').value = button.dataset.studentId;
-        document.getElementById('purgeStudentName').textContent = button.dataset.studentName;
-        document.getElementById('purgeDeletedAt').textContent = button.dataset.deletedAt || 'Unknown';
+        const studentId = button.dataset.studentId;
+        const studentName = button.dataset.studentName;
+        const deletedAt = button.dataset.deletedAt || '';
+        const canPurge = button.dataset.canPurge === '1';
         
-        // Enable purge button only if deleted more than 90 days ago
-        const deletedAt = button.dataset.deletedAt;
-        const btn = document.getElementById('purgeBtn');
-        if (deletedAt) {
-            const daysDiff = (Date.now() - new Date(deletedAt).getTime()) / (1000 * 60 * 60 * 24);
-            btn.disabled = daysDiff < 90;
-            if (btn.disabled) {
-                btn.title = 'Can only purge after 90 days from deletion.';
-            } else {
-                btn.title = '';
-            }
+        document.getElementById('actionStudentName').textContent = studentName;
+        document.getElementById('restoreStudentId').value = studentId;
+        document.getElementById('purgeStudentId').value = studentId;
+        document.getElementById('actionDeletedAt').value = deletedAt || 'Unknown';
+        
+        // Enable/disable purge button based on 90-day rule
+        const purgeBtn = document.getElementById('actionPurgeBtn');
+        if (!canPurge) {
+            purgeBtn.disabled = true;
+            purgeBtn.title = 'Can only purge after 90 days from deletion.';
         } else {
-            btn.disabled = true;
-            btn.title = 'Cannot purge: deletion date unknown.';
+            purgeBtn.disabled = false;
+            purgeBtn.title = '';
         }
     });
     </script>
