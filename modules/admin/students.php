@@ -148,59 +148,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 if ($stmt->rowCount() > 0) {
                     logActivity('student_soft_deleted', "Soft-deleted student ID: $deleteId");
-                    $message = 'Student deleted successfully. It can be restored or will be permanently removed after 90 days.';
+                    $message = 'Student deleted successfully. It can be restored from the Deleted Students page or will be permanently removed after 90 days.';
                 } else {
                     $error = 'Failed to delete student.';
                 }
-            }
-        } elseif ($postAction === 'restore_student') {
-            $restoreId = intval($_POST['restore_id'] ?? 0);
-            
-            if ($restoreId > 0) {
-                if ($hasSoftDeleteCols) {
-                    $stmt = $db->prepare("
-                        UPDATE users 
-                        SET status = 'active', deleted_at = NULL, deleted_by = NULL 
-                        WHERE id = ? AND role = 'student' AND status = 'deleted'
-                    ");
-                    $stmt->execute([$restoreId]);
-                } else {
-                    $stmt = $db->prepare("
-                        UPDATE users 
-                        SET status = 'active' 
-                        WHERE id = ? AND role = 'student' AND status = 'deleted'
-                    ");
-                    $stmt->execute([$restoreId]);
-                }
-                logActivity('student_restored', "Restored student ID: $restoreId");
-                $message = 'Student restored successfully!';
-            } else {
-                $error = 'Failed to restore student.';
-            }
-        } elseif ($postAction === 'purge_student') {
-            $purgeId = intval($_POST['purge_id'] ?? 0);
-            $days = intval($_POST['purge_days'] ?? 90);
-            
-            if ($purgeId > 0) {
-                if ($hasSoftDeleteCols) {
-                    $stmt = $db->prepare("
-                        DELETE FROM users 
-                        WHERE id = ? AND role = 'student' AND status = 'deleted' 
-                        AND deleted_at <= DATE_SUB(NOW(), INTERVAL ? DAY)
-                    ");
-                    $stmt->execute([$purgeId, $days]);
-                } else {
-                    // Without soft delete columns, purge just deletes permanently
-                    $stmt = $db->prepare("
-                        DELETE FROM users 
-                        WHERE id = ? AND role = 'student' AND status = 'deleted'
-                    ");
-                    $stmt->execute([$purgeId]);
-                }
-                logActivity('student_purged', "Permanently purged student ID: $purgeId");
-                $message = 'Student permanently removed!';
-            } else {
-                $error = 'Failed to purge student.';
             }
         }
     }
@@ -208,7 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Get student for edit/view
 $student = null;
-if ($studentId && in_array($action, ['edit', 'view', 'reset_password', 'restore'])) {
+if ($studentId && in_array($action, ['edit', 'view', 'reset_password'])) {
     $stmt = $db->prepare("SELECT * FROM users WHERE id = ? AND role = 'student'");
     $stmt->execute([$studentId]);
     $student = $stmt->fetch();
@@ -222,17 +173,12 @@ if ($studentId && in_array($action, ['edit', 'view', 'reset_password', 'restore'
 // Get students list
 $search = sanitize($_GET['search'] ?? '');
 $statusFilter = $_GET['status_filter'] ?? '';
-$showDeleted = isset($_GET['show_deleted']) && $_GET['show_deleted'] === '1';
 $page = max(1, intval($_GET['page'] ?? 1));
 $perPage = DEFAULT_PAGE_SIZE;
 $offset = ($page - 1) * $perPage;
 
-$whereConditions = ["u.role = 'student'"];
+$whereConditions = ["u.role = 'student' AND u.status <> 'deleted'"];
 $params = [];
-
-if (!$showDeleted) {
-    $whereConditions[] = "u.status <> 'deleted'";
-}
 
 if ($search) {
     $whereConditions[] = "(u.student_id LIKE ? OR u.first_name LIKE ? OR u.last_name LIKE ? OR u.email LIKE ?)";
@@ -240,7 +186,7 @@ if ($search) {
     $params = array_merge($params, [$searchTerm, $searchTerm, $searchTerm, $searchTerm]);
 }
 
-if ($statusFilter && in_array($statusFilter, ['active', 'inactive', 'pending', 'deleted'])) {
+if ($statusFilter && in_array($statusFilter, ['active', 'inactive', 'pending'])) {
     $whereConditions[] = "u.status = ?";
     $params[] = $statusFilter;
 }
@@ -362,16 +308,9 @@ $nextStudentId = getNextStudentId($db);
                                     <option value="active" <?php echo $statusFilter === 'active' ? 'selected' : ''; ?>>Active</option>
                                     <option value="inactive" <?php echo $statusFilter === 'inactive' ? 'selected' : ''; ?>>Inactive</option>
                                     <option value="pending" <?php echo $statusFilter === 'pending' ? 'selected' : ''; ?>>Pending</option>
-                                    <option value="deleted" <?php echo $statusFilter === 'deleted' ? 'selected' : ''; ?>>Deleted</option>
                                 </select>
                             </div>
-                            <div class="col-md-2 d-flex align-items-end">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="show_deleted" value="1" id="showDeleted" <?php echo $showDeleted ? 'checked' : ''; ?>>
-                                    <label class="form-check-label small" for="showDeleted">Show deleted</label>
-                                </div>
-                            </div>
-                            <div class="col-md-2">
+                            <div class="col-md-3">
                                 <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
                             </div>
                         </form>
@@ -441,14 +380,7 @@ $nextStudentId = getNextStudentId($db);
                                                         <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#resetPasswordModal" data-student-id="<?php echo $s['id']; ?>" data-student-name="<?php echo htmlspecialchars($s['first_name'] . ' ' . $s['last_name']); ?>" title="Reset Password">
                                                             <i class="bi bi-key"></i>
                                                         </button>
-                                                        <?php if ($s['status'] === 'deleted'): ?>
-                                                            <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#restoreStudentModal" data-student-id="<?php echo $s['id']; ?>" data-student-name="<?php echo htmlspecialchars($s['first_name'] . ' ' . $s['last_name']); ?>" title="Restore">
-                                                                <i class="bi bi-arrow-counterclockwise"></i>
-                                                            </button>
-                                                            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#purgeStudentModal" data-student-id="<?php echo $s['id']; ?>" data-student-name="<?php echo htmlspecialchars($s['first_name'] . ' ' . $s['last_name']); ?>" title="Permanent Delete">
-                                                                <i class="bi bi-trash-fill"></i>
-                                                            </button>
-                                                        <?php elseif ($s['status'] === 'active' || $s['status'] === 'inactive'): ?>
+                                                        <?php if ($s['status'] === 'active' || $s['status'] === 'inactive'): ?>
                                                             <button type="button" class="btn btn-outline-<?php echo $s['status'] === 'active' ? 'danger' : 'success'; ?>" 
                                                                 onclick="toggleStatus(<?php echo $s['id']; ?>, '<?php echo $s['status'] === 'active' ? 'inactive' : 'active'; ?>')"
                                                                 title="<?php echo $s['status'] === 'active' ? 'Deactivate' : 'Activate'; ?>">
@@ -838,67 +770,6 @@ $nextStudentId = getNextStudentId($db);
         </div>
     </div>
     
-    <!-- Restore Student Modal -->
-    <div class="modal fade" id="restoreStudentModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <form method="POST">
-                    <input type="hidden" name="<?php echo CSRF_TOKEN_NAME; ?>" value="<?php echo $csrfToken; ?>">
-                    <input type="hidden" name="form_action" value="restore_student">
-                    <input type="hidden" name="restore_id" id="restoreStudentId">
-                    <div class="modal-header">
-                        <h5 class="modal-title"><i class="bi bi-arrow-counterclockwise me-2"></i>Restore Student</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p>Are you sure you want to restore <strong id="restoreStudentName"></strong>?</p>
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle me-2"></i>
-                            The student will be set back to active status.
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Purge Student Modal -->
-    <div class="modal fade" id="purgeStudentModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <form method="POST">
-                    <input type="hidden" name="<?php echo CSRF_TOKEN_NAME; ?>" value="<?php echo $csrfToken; ?>">
-                    <input type="hidden" name="form_action" value="purge_student">
-                    <input type="hidden" name="purge_id" id="purgeStudentId">
-                    <div class="modal-header">
-                        <h5 class="modal-title"><i class="bi bi-trash-fill me-2"></i>Permanent Delete (Purge)</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p>Are you sure you want to permanently delete <strong id="purgeStudentName"></strong>?</p>
-                        <div class="alert alert-danger">
-                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                            <strong>This cannot be undone.</strong> All attendance records for this student will remain but the student account will be permanently removed.
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Purge after (days)</label>
-                            <input type="number" class="form-control" name="purge_days" value="90" min="1" max="365">
-                            <div class="form-text">Students deleted more than this many days ago can be purged.</div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-danger"><i class="bi bi-trash-fill me-1"></i>Permanently Delete</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-    
     <?php include __DIR__ . '/../../includes/footer.php'; ?>
     <script>
     // Toggle status
@@ -929,20 +800,6 @@ $nextStudentId = getNextStudentId($db);
         const button = e.relatedTarget;
         document.getElementById('deleteStudentId').value = button.dataset.studentId;
         document.getElementById('deleteStudentName').textContent = button.dataset.studentName;
-    });
-    
-    // Populate restore modal
-    document.getElementById('restoreStudentModal').addEventListener('show.bs.modal', function(e) {
-        const button = e.relatedTarget;
-        document.getElementById('restoreStudentId').value = button.dataset.studentId;
-        document.getElementById('restoreStudentName').textContent = button.dataset.studentName;
-    });
-    
-    // Populate purge modal
-    document.getElementById('purgeStudentModal').addEventListener('show.bs.modal', function(e) {
-        const button = e.relatedTarget;
-        document.getElementById('purgeStudentId').value = button.dataset.studentId;
-        document.getElementById('purgeStudentName').textContent = button.dataset.studentName;
     });
     
     // Password match validation
