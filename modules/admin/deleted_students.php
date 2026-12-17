@@ -231,8 +231,11 @@ $csrfToken = generateCSRFToken();
                                 </thead>
                                 <tbody>
                                     <?php foreach ($deletedStudents as $s): 
-                                        $deletedAt = $s['deleted_at'] ? date('M d, Y h:i A', strtotime($s['deleted_at'])) : 'Unknown';
-                                        $canPurge = $hasSoftDeleteCols && $s['deleted_at'] && strtotime($s['deleted_at']) <= strtotime('-90 days');
+                                        $deletedAt = $hasSoftDeleteCols && isset($s['deleted_at']) && $s['deleted_at'] 
+                                            ? date('M d, Y h:i A', strtotime($s['deleted_at'])) 
+                                            : 'Unknown';
+                                        $canPurge = $hasSoftDeleteCols && isset($s['deleted_at']) && $s['deleted_at'] 
+                                            && strtotime($s['deleted_at']) <= strtotime('-90 days');
                                     ?>
                                         <tr>
                                             <td><strong><?php echo htmlspecialchars($s['student_id']); ?></strong></td>
@@ -254,7 +257,7 @@ $csrfToken = generateCSRFToken();
                                                         <i class="bi bi-arrow-counterclockwise"></i>
                                                     </button>
                                                     <?php if ($hasSoftDeleteCols && $canPurge): ?>
-                                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#purgeStudentModal" data-student-id="<?php echo $s['id']; ?>" data-student-name="<?php echo htmlspecialchars($s['first_name'] . ' ' . $s['last_name']); ?>" data-deleted-at="<?php echo htmlspecialchars($s['deleted_at']); ?>" title="Permanent Delete">
+                                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#purgeStudentModal" data-student-id="<?php echo $s['id']; ?>" data-student-name="<?php echo htmlspecialchars($s['first_name'] . ' ' . $s['last_name']); ?>" data-deleted-at="<?php echo isset($s['deleted_at']) ? htmlspecialchars($s['deleted_at']) : ''; ?>" title="Permanent Delete">
                                                             <i class="bi bi-trash-fill"></i>
                                                         </button>
                                                     <?php endif; ?>
